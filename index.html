@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Controle de Frota — MK</title>
+<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d0d0d">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--ouro:#d4af37;--ouro2:#f5d76e;--preto:#0d0d0d;--cinza:#1a1a1a;--cinza2:#262626;--texto:#f5f5f5;--muted:#b8b8b8;--verde:#2ecc71;--vermelho:#e74c3c;--laranja:#e67e22}
+html,body{background:var(--preto);color:var(--texto);font-family:system-ui,-apple-system,Arial,sans-serif;min-height:100%}
+header{background:linear-gradient(180deg,#1a1a1a,#0d0d0d);border-bottom:2px solid var(--ouro);padding:14px 16px 10px;text-align:center;position:sticky;top:0;z-index:20}
+header h1{color:var(--ouro);font-size:22px;letter-spacing:1px}
+header p{color:var(--muted);font-size:13px;margin-top:2px}
+#usuarioBarra{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;background:#141414;border-bottom:1px solid #333;font-size:13px}
+#usuarioBarra b{color:var(--ouro2)}
+#estadoSync{color:var(--verde);font-weight:700}
+#estadoSync.sem{color:var(--laranja)}
+nav{display:flex;gap:6px;padding:10px 12px;background:#111;position:sticky;top:0;z-index:19}
+nav button{flex:1;padding:13px 4px;font-size:15px;font-weight:700;border-radius:10px;border:2px solid #333;background:var(--cinza);color:var(--texto);cursor:pointer}
+nav button.ativo{background:var(--ouro);color:#111;border-color:var(--ouro)}
+main{padding:14px 14px 110px;max-width:760px;margin:0 auto}
+.aba{display:none}
+.aba.ativa{display:block}
+.card{background:var(--cinza);border:1px solid #333;border-radius:14px;padding:16px;margin-bottom:12px}
+.card h2{color:var(--ouro);font-size:18px;margin-bottom:10px}
+.card h3{color:var(--ouro2);font-size:16px;margin:12px 0 8px}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:14px;font-size:16px;border-radius:10px;border:2px solid #444;background:#111;color:var(--texto)}
+input:focus,select:focus,textarea:focus{border-color:var(--ouro);outline:none}
+button{font-family:inherit}
+.btn{display:block;width:100%;padding:16px;font-size:17px;font-weight:800;border:none;border-radius:12px;cursor:pointer;margin-top:12px}
+.btn-ouro{background:var(--ouro);color:#111}
+.btn-escuro{background:#333;color:var(--texto);border:2px solid #555}
+.btn-verde{background:var(--verde);color:#062b16}
+.btn-vermelho{background:var(--vermelho);color:#fff}
+.btn-peq{width:auto;display:inline-block;padding:10px 16px;font-size:15px;margin:6px 6px 0 0}
+.veiculo{border:2px solid #444;border-radius:14px;padding:14px;margin-bottom:12px;background:var(--cinza)}
+.veiculo.emuso{border-color:var(--ouro)}
+.veiculo .placa{font-size:22px;font-weight:900;color:var(--ouro2);letter-spacing:1px}
+.veiculo .modelo{font-size:17px;margin-top:2px}
+.veiculo .detalhe{color:var(--muted);font-size:14px;margin-top:4px}
+.etiqueta{display:inline-block;padding:4px 10px;border-radius:20px;font-size:13px;font-weight:800;margin-top:8px}
+.et-livre{background:#12351f;color:var(--verde)}
+.et-uso{background:#3d2f00;color:var(--ouro2)}
+.item-check{display:flex;align-items:center;gap:10px;padding:12px 8px;border-bottom:1px solid #333}
+.item-check .nome{flex:1;font-size:17px;font-weight:700;text-transform:capitalize}
+.item-check .nome small{display:block;font-weight:400;color:var(--muted);font-size:13px;text-transform:none}
+.btn-estado{min-width:108px;padding:13px 8px;border-radius:10px;border:2px solid #555;background:#222;color:var(--texto);font-weight:800;font-size:15px;cursor:pointer}
+.btn-estado.ok{background:#12351f;border-color:var(--verde);color:var(--verde)}
+.btn-estado.defeito{background:#3d1414;border-color:var(--vermelho);color:#ff8a7a}
+.btn-mic{width:52px;height:52px;border-radius:50%;border:2px solid var(--ouro);background:#222;font-size:24px;cursor:pointer;flex-shrink:0}
+.btn-mic.ouvindo{background:var(--vermelho);border-color:var(--vermelho);animation:pulso 1s infinite}
+@keyframes pulso{50%{transform:scale(1.12)}}
+.obs-item{width:100%;margin-top:6px;padding:10px;font-size:15px}
+#entendido{background:#12351f;border:1px solid var(--verde);border-radius:10px;padding:12px;margin:10px 0;font-size:16px;display:none}
+#entendido.erro{background:#3d1414;border-color:var(--vermelho)}
+.modal-fundo{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:50;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:16px}
+.modal-fundo.aberto{display:flex}
+.modal{background:var(--cinza);border:2px solid var(--ouro);border-radius:16px;padding:18px;width:100%;max-width:640px;margin:auto}
+.modal h2{color:var(--ouro);margin-bottom:6px}
+.modal .sub{color:var(--muted);font-size:14px;margin-bottom:10px}
+.hist{border-left:3px solid var(--ouro);padding:10px 12px;margin-bottom:10px;background:#141414;border-radius:0 10px 10px 0}
+.hist b{color:var(--ouro2)}
+.hist .def{color:#ff8a7a}
+footer{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:2px solid var(--ouro);text-align:center;padding:12px;font-size:14px;color:var(--muted);z-index:30}
+footer b{color:var(--ouro)}
+#telaEntrar{min-height:100vh;display:none;align-items:center;justify-content:center;padding:20px}
+#telaEntrar .caixa{background:var(--cinza);border:2px solid var(--ouro);border-radius:18px;padding:26px;width:100%;max-width:420px}
+#telaEntrar h1{color:var(--ouro);text-align:center;margin-bottom:4px}
+#telaEntrar p{text-align:center;color:var(--muted);margin-bottom:16px}
+#msgEntrar{color:#ff8a7a;text-align:center;min-height:20px;margin-top:10px;font-weight:700}
+#avisoInstalar{display:none;background:#3d2f00;border:1px solid var(--ouro);border-radius:10px;padding:12px;margin:10px 14px 0;font-size:14px}
+.vazio{text-align:center;color:var(--muted);padding:26px 10px;font-size:16px}
+.pill{display:inline-block;background:#222;border:1px solid #444;border-radius:20px;padding:6px 12px;font-size:13px;margin:3px 3px 0 0;color:var(--texto)}
+.pill.def{border-color:var(--vermelho);color:#ff8a7a}
+</style>
+</head>
+<body>
+<div id="telaEntrar">
+  <div class="caixa">
+    <h1>🚚 Controle de Frota</h1>
+    <p>MK Audiovisual — área restrita</p>
+    <label for="entrarUsuario">Usuário</label>
+    <input id="entrarUsuario" type="text" autocomplete="username" placeholder="Digite seu usuário">
+    <label for="entrarSenha">Senha</label>
+    <input id="entrarSenha" type="password" autocomplete="current-password" placeholder="Digite sua senha">
+    <button class="btn btn-ouro" id="btnEntrar">Entrar</button>
+    <button class="btn btn-escuro" id="btnEsqueci">Esqueci a senha</button>
+    <div id="msgEntrar"></div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+<header>
+  <h1>🚚 CONTROLE DE FROTA</h1>
+  <p>MK Audiovisual</p>
+</header>
+<div id="usuarioBarra">
+  <span>👤 <b id="nomeUsuario">—</b></span>
+  <span id="estadoSync">Sincronizado</span>
+  <button id="btnSair" class="btn-escuro" style="padding:6px 12px;border-radius:8px;cursor:pointer">Sair</button>
+</div>
+<div id="avisoInstalar">📲 <b>Instalar na tela inicial:</b> toque em Compartilhar e depois em "Adicionar à Tela de Início". No Android, use o botão instalar abaixo.
+  <button class="btn btn-ouro" id="btnInstalar" style="margin-top:10px">Instalar na tela inicial</button>
+</div>
+<nav>
+  <button id="abaBtnVeiculos" class="ativo" onclick="mostrarAba('veiculos')">🚚 Veículos</button>
+  <button id="abaBtnHistorico" onclick="mostrarAba('historico')">📋 Histórico</button>
+  <button id="abaBtnConfig" onclick="mostrarAba('config')">⚙️ Ajustes</button>
+</nav>
+<main>
+  <section id="aba-veiculos" class="aba ativa">
+    <button class="btn btn-ouro" onclick="abrirFormVeiculo()">＋ Cadastrar veículo</button>
+    <div id="listaVeiculos" style="margin-top:14px"></div>
+  </section>
+  <section id="aba-historico" class="aba">
+    <div class="card">
+      <h2>📋 Histórico por veículo</h2>
+      <label for="histVeiculo">Escolha o veículo</label>
+      <select id="histVeiculo" onchange="renderHistorico()"></select>
+    </div>
+    <div id="listaHistorico"></div>
+  </section>
+  <section id="aba-config" class="aba">
+    <div class="card">
+      <h2>⚙️ Itens do checklist</h2>
+      <p style="color:var(--muted);font-size:14px">Estes são os itens fixos do checklist de retirada e de recebimento. Toque para remover ou escreva um novo item abaixo.</p>
+      <div id="listaItensConfig" style="margin-top:10px"></div>
+      <label for="novoItem">Novo item do checklist</label>
+      <input id="novoItem" type="text" placeholder="Ex.: macaco">
+      <button class="btn btn-ouro" onclick="adicionarItemConfig()">Adicionar item</button>
+    </div>
+    <div class="card">
+      <h2>🔄 Sincronização</h2>
+      <p id="textoSync" style="color:var(--muted)">Sincronização automática a cada 60 segundos.</p>
+      <p id="textoFila" style="margin-top:6px"></p>
+      <button class="btn btn-ouro" onclick="sincronizarAgora()">Sincronizar agora</button>
+      <button class="btn btn-escuro" onclick="fazerBackup()">Baixar cópia dos dados</button>
+    </div>
+    <div class="card">
+      <h2>ℹ️ Sobre</h2>
+      <p style="color:var(--muted);line-height:1.6">Controle de Frota — MK Audiovisual.<br>Sistema: controle-de-frota<br>Funciona sem internet: os dados ficam salvos no aparelho e sincronizam quando a internet voltar.</p>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="modal-fundo" id="modalVeiculo">
+  <div class="modal">
+    <h2 id="tituloVeiculo">Cadastrar veículo</h2>
+    <p class="sub">Preencha os dados do veículo.</p>
+    <input type="hidden" id="veiculoId">
+    <label for="fPlaca">Placa</label>
+    <input id="fPlaca" type="text" placeholder="Ex.: ABC1D23" style="text-transform:uppercase">
+    <label for="fModelo">Modelo</label>
+    <input id="fModelo" type="text" placeholder="Ex.: Sprinter 515">
+    <label for="fMarca">Marca</label>
+    <input id="fMarca" type="text" placeholder="Ex.: Mercedes-Benz">
+    <label for="fAno">Ano</label>
+    <input id="fAno" type="number" inputmode="numeric" placeholder="Ex.: 2022">
+    <label for="fKm">Quilometragem atual</label>
+    <input id="fKm" type="number" inputmode="decimal" placeholder="Ex.: 45200">
+    <button class="btn btn-ouro" onclick="salvarVeiculo()">Salvar veículo</button>
+    <button class="btn btn-escuro" onclick="fecharModal('modalVeiculo')">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal-fundo" id="modalChecklist">
+  <div class="modal">
+    <h2 id="tituloChecklist">Checklist de retirada</h2>
+    <p class="sub" id="subChecklist"></p>
+    <div id="entendido"></div>
+    <button class="btn btn-verde" id="btnFalarTudo" onclick="falarChecklistInteiro()">🎤 Falar o checklist inteiro</button>
+    <p style="color:var(--muted);font-size:13px;margin-top:6px">Toque no item para marcar: não verificado → certo → com defeito. Ou use o microfone e fale, por exemplo: "pneu certo", "farol com defeito".</p>
+    <div id="listaItensChecklist" style="margin-top:8px"></div>
+    <label for="obsGeral">Observação geral</label>
+    <textarea id="obsGeral" rows="2" placeholder="Alguma observação sobre o veículo?"></textarea>
+    <button class="btn btn-ouro" id="btnConcluirChecklist" onclick="concluirChecklist()">Concluir e registrar saída</button>
+    <button class="btn btn-escuro" onclick="fecharModal('modalChecklist')">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal-fundo" id="modalEntrega">
+  <div class="modal">
+    <h2>Entregar o veículo</h2>
+    <p class="sub" id="subEntrega"></p>
+    <label for="entregaPara">Passar a chave para (próximo motorista)</label>
+    <input id="entregaPara" type="text" placeholder="Nome do próximo motorista">
+    <label for="entregaParaUsuario">Usuário do próximo motorista (se tiver)</label>
+    <input id="entregaParaUsuario" type="text" placeholder="Ex.: mayara">
+    <button class="btn btn-ouro" onclick="confirmarEntrega()">Confirmar entrega</button>
+    <button class="btn btn-escuro" onclick="fecharModal('modalEntrega')">Cancelar</button>
+  </div>
+</div>
+
+<footer id="rodape"><b>Desenvolvido por Claudinho Maceió</b> · MK Audiovisual</footer>
+
+<script>
+"use strict";
+/* Controle de Frota — MK Audiovisual. Sistema: controle-de-frota */
+var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+var SISTEMA = "controle-de-frota";
+var ITENS_PADRAO = ["pneu","paralama","farol","freio","óleo","água","lataria","vidros","luzes","estepe","documentos","limpeza"];
+var CH = {veiculos:"ft_veiculos_v1", checks:"ft_checklists_v1", hand:"ft_handovers_v1", cfg:"ft_config_v1", outbox:"ft_outbox_v1", sessao:"ft_sessao_v1", loginsCache:"ft_logins_cache_v1", bloqueio:"ft_bloqueio_v1", tentativas:"ft_tentativas_v1"};
+var PALAVRAS_OK = ["ok","bom","boa","certo","certa","beleza","tudo certo","tudo ok","normal","funcionando","em dia","limpo","limpa","novo","nova"];
+var PALAVRAS_DEFEITO = ["defeito","ruim","quebrado","quebrada","furado","furada","amassado","amassada","vazando","vazamento","sem","faltando","falta","riscado","riscada","trincado","trincada","estragado","estragada","sujo","suja","vencido","vencida","baixo","baixa","apagado","apagada","não funciona","nao funciona","não acende","nao acende"];
+var SINONIMOS = {"pneus":"pneu","paralamas":"paralama","farois":"farol","faroes":"farol","freios":"freio","oleo":"óleo","agua":"água","vidro":"vidros","luz":"luzes","estepes":"estepe","documento":"documentos","limpo":"limpeza","pára-lama":"paralama","para-lama":"paralama","para lama":"paralama"};
+
+function $(id){ return document.getElementById(id); }
+function agoraISO(){ return new Date().toISOString(); }
+function novoId(p){ return p + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,8); }
+function ler(ch, padrao){ try{ var v = localStorage.getItem(ch); return v ? JSON.parse(v) : padrao; }catch(e){ return padrao; } }
+function gravar(ch, v){ try{ localStorage.setItem(ch, JSON.stringify(v)); }catch(e){} }
+function norm(s){ return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim(); }
+function titulo(s){ return (s||"").charAt(0).toUpperCase() + (s||"").slice(1); }
+
+function carregarVeiculos(){ return ler(CH.veiculos, []); }
+function salvarVeiculos(v){ gravar(CH.veiculos, v); }
+function carregarChecks(){ return ler(CH.checks, []); }
+function salvarChecks(c){ gravar(CH.checks, c); }
+function carregarHandovers(){ return ler(CH.hand, []); }
+function salvarHandovers(h){ gravar(CH.hand, h); }
+function carregarItens(){ var c = ler(CH.cfg, null); if(c && c.itens && c.itens.length) return c.itens.slice(); return ITENS_PADRAO.slice(); }
+function salvarItens(itens){ gravar(CH.cfg, {itens: itens}); }
+function carregarOutbox(){ return ler(CH.outbox, []); }
+function salvarOutbox(o){ gravar(CH.outbox, o); }
+function enfileirar(tabela, registro){
+  var o = carregarOutbox();
+  o.push({tabela: tabela, registro: registro, criado_em: agoraISO()});
+  salvarOutbox(o);
+  atualizarEstadoSync();
+}
+function usuarioLogado(){
+  var s = ler(CH.sessao, null);
+  return (s && s.usuario) ? s.usuario : "motorista";
+}
+function usuarioLogin(){
+  var s = ler(CH.sessao, null);
+  return (s && s.usuarioLogin) ? s.usuarioLogin : "";
+}
+
+/* ---------- Voz: texto falado -> item + estado ---------- */
+function acharItemNoTexto(textoNorm, itens){
+  var melhor = null, melhorTam = 0;
+  itens.forEach(function(item){
+    var n = norm(item);
+    var variantes = [n];
+    Object.keys(SINONIMOS).forEach(function(k){ if(SINONIMOS[k] === n) variantes.push(k); });
+    variantes.forEach(function(v){
+      if(textoNorm.indexOf(v) !== -1 && v.length > melhorTam){ melhor = item; melhorTam = v.length; }
+    });
+  });
+  return melhor;
+}
+function acharEstadoNoTexto(textoNorm){
+  var defeito = PALAVRAS_DEFEITO.some(function(p){ return textoNorm.indexOf(norm(p)) !== -1; });
+  if(defeito) return "defeito";
+  var ok = PALAVRAS_OK.some(function(p){ return textoNorm.indexOf(norm(p)) !== -1; });
+  if(ok) return "ok";
+  return null;
+}
+function parseVoz(frase, itens, itemAtual){
+  var t = norm(frase || "");
+  if(!t) return null;
+  var item = acharItemNoTexto(t, itens) || itemAtual || null;
+  var estado = acharEstadoNoTexto(t);
+  if(!item || !estado) return {item: item, estado: estado, incompleto: true, frase: frase};
+  return {item: item, estado: estado, incompleto: false, frase: frase};
+}
+function cycleEstado(atual){
+  if(atual === "nao") return "ok";
+  if(atual === "ok") return "defeito";
+  return "nao";
+}
+function rotuloEstado(e){
+  if(e === "ok") return "Certo";
+  if(e === "defeito") return "Com defeito";
+  return "Não verificado";
+}
+
+/* ---------- Reconhecimento de voz ---------- */
+var Recog = null;
+try{ Recog = window.SpeechRecognition || window.webkitSpeechRecognition || null; }catch(e){ Recog = null; }
+function ditadoSuportado(){ return !!Recog; }
+function ouvirUmaVez(cb, aoErro){
+  if(!ditadoSuportado()){ if(aoErro) aoErro("sem-suporte"); return; }
+  var r;
+  try{ r = new Recog(); }catch(e){ if(aoErro) aoErro("erro"); return; }
+  r.lang = "pt-BR";
+  r.interimResults = false;
+  r.maxAlternatives = 1;
+  var finalizado = false;
+  r.onresult = function(ev){
+    if(finalizado) return; finalizado = true;
+    try{ r.stop(); }catch(e){}
+    var txt = "";
+    try{ txt = ev.results[0][0].transcript || ""; }catch(e){}
+    cb(txt);
+  };
+  r.onerror = function(ev){
+    if(finalizado) return; finalizado = true;
+    var tipo = (ev && ev.error) || "erro";
+    if(aoErro) aoErro(tipo);
+  };
+  r.onend = function(){ if(!finalizado){ finalizado = true; if(aoErro) aoErro("sem-audio"); } };
+  try{ r.start(); }catch(e){ if(aoErro) aoErro("erro"); }
+}
+
+/* ---------- Estado do checklist aberto ---------- */
+var checkAberto = null; /* {vehicle_id, tipo, itens:{nome:{estado,obs}}, itemAtual, paraDriver, paraLogin} */
+function novoChecklist(vehicleId, tipo){
+  var itens = {};
+  carregarItens().forEach(function(it){ itens[it] = {estado:"nao", obs:""}; });
+  return {vehicle_id: vehicleId, tipo: tipo, itens: itens, itemAtual: null, paraDriver: "", paraLogin: ""};
+}
+function abrirChecklist(vehicleId, tipo){
+  var v = carregarVeiculos().find(function(x){ return x.id === vehicleId; });
+  if(!v){ alert("Veículo não encontrado."); return; }
+  checkAberto = novoChecklist(vehicleId, tipo);
+  $("tituloChecklist").textContent = tipo === "retirada" ? "Checklist de retirada" : "Checklist de recebimento";
+  $("subChecklist").textContent = v.placa + " — " + v.modelo + " · " + (tipo === "retirada" ? "Quem está pegando: " + usuarioLogado() : "Quem está recebendo: " + usuarioLogado());
+  $("obsGeral").value = "";
+  $("entendido").style.display = "none";
+  $("btnConcluirChecklist").textContent = tipo === "retirada" ? "Concluir e registrar saída" : "Concluir recebimento";
+  $("btnFalarTudo").style.display = ditadoSuportado() ? "block" : "none";
+  renderItensChecklist();
+  abrirModal("modalChecklist");
+}
+function renderItensChecklist(){
+  var el = $("listaItensChecklist");
+  if(!checkAberto){ el.innerHTML = ""; return; }
+  var html = "";
+  Object.keys(checkAberto.itens).forEach(function(nome){
+    var it = checkAberto.itens[nome];
+    var cls = it.estado === "ok" ? "ok" : (it.estado === "defeito" ? "defeito" : "");
+    var mostrarObs = it.estado === "defeito";
+    html += '<div class="item-check" data-item="' + nome.replace(/"/g,"") + '">'
+      + '<div class="nome">' + titulo(nome)
+      + (it.estado === "defeito" ? ' <small>Descreva o defeito abaixo</small>' : (it.estado === "ok" ? ' <small>Certo</small>' : ' <small>Toque para marcar</small>'))
+      + (mostrarObs ? '<input class="obs-item" data-obs="' + nome.replace(/"/g,"") + '" type="text" placeholder="Descreva o defeito..." value="' + (it.obs||"").replace(/"/g,"&quot;") + '">' : '')
+      + '</div>'
+      + '<button class="btn-estado ' + cls + '" onclick="tocarItem(\'' + nome.replace(/'/g,"\\'") + '\')">' + rotuloEstado(it.estado) + '</button>'
+      + (ditadoSuportado() ? '<button class="btn-mic" title="Falar sobre este item" onclick="falarItem(\'' + nome.replace(/'/g,"\\'") + '\', this)">🎤</button>' : '')
+      + '</div>';
+  });
+  el.innerHTML = html;
+  el.querySelectorAll("[data-obs]").forEach(function(inp){
+    inp.addEventListener("input", function(){
+      var n = inp.getAttribute("data-obs");
+      if(checkAberto && checkAberto.itens[n]) checkAberto.itens[n].obs = inp.value;
+    });
+  });
+}
+function tocarItem(nome){
+  if(!checkAberto || !checkAberto.itens[nome]) return;
+  checkAberto.itens[nome].estado = cycleEstado(checkAberto.itens[nome].estado);
+  checkAberto.itemAtual = nome;
+  renderItensChecklist();
+}
+function mostrarEntendido(texto, erro){
+  var el = $("entendido");
+  el.textContent = texto;
+  el.className = erro ? "erro" : "";
+  el.style.display = "block";
+  el.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function aplicarVoz(frase){
+  if(!checkAberto) return;
+  var itens = Object.keys(checkAberto.itens);
+  var r = parseVoz(frase, itens, checkAberto.itemAtual);
+  if(!r){ mostrarEntendido("Não entendi o que foi falado. Tente de novo ou marque com o dedo.", true); return; }
+  if(r.incompleto){
+    if(r.item && !r.estado){
+      mostrarEntendido("Entendi o item \"" + titulo(r.item) + "\", mas não entendi se está certo ou com defeito. Fale de novo, por exemplo: \"" + titulo(r.item) + " certo\" ou \"" + titulo(r.item) + " com defeito\".", true);
+      checkAberto.itemAtual = r.item;
+    } else if(!r.item && r.estado){
+      mostrarEntendido("Entendi \"" + (r.estado === "ok" ? "certo" : "com defeito") + "\", mas não sei de qual item. Toque num item e fale de novo.", true);
+    } else {
+      mostrarEntendido("Não entendi: \"" + frase + "\". Fale o item e se está certo ou com defeito, por exemplo: \"pneu certo\".", true);
+    }
+    return;
+  }
+  checkAberto.itens[r.item].estado = r.estado;
+  checkAberto.itemAtual = r.item;
+  mostrarEntendido("Entendi: " + titulo(r.item) + " — " + (r.estado === "ok" ? "certo" : "com defeito") + ". Se estiver errado, corrija com o dedo.");
+  renderItensChecklist();
+}
+function falarItem(nome, botao){
+  checkAberto.itemAtual = nome;
+  if(botao) botao.classList.add("ouvindo");
+  mostrarEntendido("Ouvindo... fale sobre " + titulo(nome) + ", por exemplo: \"" + titulo(nome) + " certo\" ou \"" + titulo(nome) + " com defeito\".");
+  ouvirUmaVez(function(txt){
+    if(botao) botao.classList.remove("ouvindo");
+    aplicarVoz(txt);
+  }, function(erro){
+    if(botao) botao.classList.remove("ouvindo");
+    if(erro === "sem-suporte") mostrarEntendido("Este aparelho não suporta ditado por voz. Marque com o dedo.", true);
+    else if(erro === "not-allowed" || erro === "service-not-allowed") mostrarEntendido("O microfone não foi permitido. Libere o microfone ou marque com o dedo.", true);
+    else if(erro === "network") mostrarEntendido("O ditado por voz precisa de internet e não conseguiu conectar. Marque com o dedo — funciona sem internet.", true);
+    else mostrarEntendido("Não consegui ouvir. Tente de novo ou marque com o dedo.", true);
+  });
+}
+function falarChecklistInteiro(){
+  if(!checkAberto) return;
+  var btn = $("btnFalarTudo");
+  btn.classList.add("ouvindo");
+  mostrarEntendido("Ouvindo... fale o checklist, por exemplo: \"pneu certo, farol certo, freio com defeito\".");
+  ouvirUmaVez(function(txt){
+    btn.classList.remove("ouvindo");
+    var partes = txt.split(/[,;]|\s+e\s+/);
+    var aplicados = 0;
+    partes.forEach(function(p){
+      var r = parseVoz(p, Object.keys(checkAberto.itens), checkAberto.itemAtual);
+      if(r && !r.incompleto){ checkAberto.itens[r.item].estado = r.estado; checkAberto.itemAtual = r.item; aplicados++; }
+    });
+    if(aplicados === 0){
+      var r2 = parseVoz(txt, Object.keys(checkAberto.itens), checkAberto.itemAtual);
+      if(r2 && !r2.incompleto){ checkAberto.itens[r2.item].estado = r2.estado; checkAberto.itemAtual = r2.item; aplicados = 1; }
+    }
+    if(aplicados > 0){ mostrarEntendido("Entendi " + aplicados + " item(ns) do que você falou. Confira na tela e corrija com o dedo se precisar."); renderItensChecklist(); }
+    else mostrarEntendido("Não entendi: \"" + txt + "\". Fale item por item, por exemplo: \"pneu certo\".", true);
+  }, function(erro){
+    btn.classList.remove("ouvindo");
+    if(erro === "network") mostrarEntendido("O ditado por voz precisa de internet e não conseguiu conectar. Marque com o dedo — funciona sem internet.", true);
+    else if(erro === "not-allowed") mostrarEntendido("O microfone não foi permitido. Marque com o dedo.", true);
+    else mostrarEntendido("Não consegui ouvir. Tente de novo ou marque com o dedo.", true);
+  });
+}
+function obterLocalizacao(cb){
+  if(!("geolocation" in navigator)){ cb(null, "sem-suporte"); return; }
+  var pronto = false;
+  var timer = setTimeout(function(){ if(!pronto){ pronto = true; cb(null, "tempo"); } }, 10000);
+  try{
+    navigator.geolocation.getCurrentPosition(function(pos){
+      if(pronto) return; pronto = true; clearTimeout(timer);
+      cb({lat: pos.coords.latitude, lng: pos.coords.longitude}, null);
+    }, function(){
+      if(pronto) return; pronto = true; clearTimeout(timer);
+      cb(null, "negado");
+    }, {enableHighAccuracy: true, timeout: 9000, maximumAge: 60000});
+  }catch(e){ if(!pronto){ pronto = true; clearTimeout(timer); cb(null, "erro"); } }
+}
+function concluirChecklist(){
+  if(!checkAberto) return;
+  var itens = checkAberto.itens;
+  var pendentes = Object.keys(itens).filter(function(n){ return itens[n].estado === "nao"; });
+  if(pendentes.length > 0){
+    if(!confirm("Ainda faltam " + pendentes.length + " item(ns) sem marcar (" + pendentes.slice(0,3).map(titulo).join(", ") + (pendentes.length > 3 ? "..." : "") + "). Concluir mesmo assim?")) return;
+  }
+  var btn = $("btnConcluirChecklist");
+  btn.textContent = "Registrando...";
+  btn.disabled = true;
+  obterLocalizacao(function(loc, erroLoc){
+    btn.textContent = checkAberto.tipo === "retirada" ? "Concluir e registrar saída" : "Concluir recebimento";
+    btn.disabled = false;
+    var v = carregarVeiculos().find(function(x){ return x.id === checkAberto.vehicle_id; });
+    var registro = {
+      id: novoId("ck"),
+      vehicle_id: checkAberto.vehicle_id,
+      driver: usuarioLogado(),
+      driver_login: usuarioLogin(),
+      tipo: checkAberto.tipo,
+      itens: checkAberto.itens,
+      obs: ($("obsGeral").value || "").trim(),
+      lat: loc ? loc.lat : null,
+      lng: loc ? loc.lng : null,
+      criado_em: agoraISO(),
+      updated_at: agoraISO()
+    };
+    var checks = carregarChecks();
+    checks.push(registro);
+    salvarChecks(checks);
+    enfileirar("ft_checklists", registro);
+    if(checkAberto.tipo === "retirada" && v){
+      v.status = "em uso";
+      v.motorista_atual = usuarioLogado();
+      v.updated_at = agoraISO();
+      salvarVeiculos(carregarVeiculos().map(function(x){ return x.id === v.id ? v : x; }));
+      enfileirar("ft_vehicles", v);
+    }
+    if(checkAberto.tipo === "entrega" && v){
+      v.status = "livre";
+      v.motorista_atual = "";
+      v.updated_at = agoraISO();
+      salvarVeiculos(carregarVeiculos().map(function(x){ return x.id === v.id ? v : x; }));
+      enfileirar("ft_vehicles", v);
+      if(checkAberto.paraDriver){
+        var h = {id: novoId("hv"), vehicle_id: v.id, de_driver: registro.driver, para_driver: checkAberto.paraDriver, criado_em: agoraISO()};
+        var hs = carregarHandovers(); hs.push(h); salvarHandovers(hs);
+        enfileirar("ft_handovers", h);
+      }
+    }
+    fecharModal("modalChecklist");
+    checkAberto = null;
+    renderVeiculos(); renderHistorico();
+    var msg = "Checklist registrado com sucesso.";
+    if(erroLoc) msg += " A localização não foi registrada (sem permissão ou sem sinal).";
+    else if(loc) msg += " Saída registrada com localização.";
+    alert(msg);
+    sincronizarAgora();
+  });
+}
+
+/* ---------- Veículos ---------- */
+function renderVeiculos(){
+  var lista = carregarVeiculos();
+  var el = $("listaVeiculos");
+  if(!lista.length){ el.innerHTML = '<div class="vazio">Nenhum veículo cadastrado.<br>Toque em "Cadastrar veículo" para começar.</div>'; return; }
+  el.innerHTML = lista.map(function(v){
+    var emUso = v.status === "em uso";
+    return '<div class="veiculo ' + (emUso ? "emuso" : "") + '">'
+      + '<div class="placa">' + escapar(v.placa) + '</div>'
+      + '<div class="modelo">' + escapar(v.modelo) + '</div>'
+      + '<div class="detalhe">' + escapar(v.marca || "") + (v.ano ? " · " + escapar(String(v.ano)) : "") + ' · ' + (v.km_atual != null ? Number(v.km_atual).toLocaleString("pt-BR") + " km" : "km não informado") + '</div>'
+      + '<span class="etiqueta ' + (emUso ? "et-uso" : "et-livre") + '">' + (emUso ? "Em uso — " + escapar(v.motorista_atual || "") : "Livre") + '</span>'
+      + '<div style="margin-top:10px">'
+      + (emUso
+          ? '<button class="btn btn-ouro btn-peq" onclick="abrirEntrega(\'' + v.id + '\')">✅ Entregue</button>'
+          : '<button class="btn btn-ouro btn-peq" onclick="abrirChecklist(\'' + v.id + '\', \'retirada\')">🚚 Pegar o veículo</button>')
+      + '<button class="btn btn-escuro btn-peq" onclick="abrirFormVeiculo(\'' + v.id + '\')">Editar</button>'
+      + '<button class="btn btn-vermelho btn-peq" onclick="excluirVeiculo(\'' + v.id + '\')">Excluir</button>'
+      + '</div></div>';
+  }).join("");
+}
+function escapar(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function abrirFormVeiculo(id){
+  var v = id ? carregarVeiculos().find(function(x){ return x.id === id; }) : null;
+  $("tituloVeiculo").textContent = v ? "Editar veículo" : "Cadastrar veículo";
+  $("veiculoId").value = v ? v.id : "";
+  $("fPlaca").value = v ? v.placa : "";
+  $("fModelo").value = v ? v.modelo : "";
+  $("fMarca").value = v ? v.marca : "";
+  $("fAno").value = v ? v.ano : "";
+  $("fKm").value = v ? v.km_atual : "";
+  abrirModal("modalVeiculo");
+}
+function salvarVeiculo(){
+  var placa = $("fPlaca").value.trim().toUpperCase();
+  var modelo = $("fModelo").value.trim();
+  if(!placa || !modelo){ alert("Preencha a placa e o modelo."); return; }
+  var id = $("veiculoId").value;
+  var lista = carregarVeiculos();
+  var agora = agoraISO();
+  if(id){
+    var v = lista.find(function(x){ return x.id === id; });
+    if(v){ v.placa = placa; v.modelo = modelo; v.marca = $("fMarca").value.trim(); v.ano = $("fAno").value ? Number($("fAno").value) : null; v.km_atual = $("fKm").value ? Number($("fKm").value) : v.km_atual; v.updated_at = agora; }
+  } else {
+    lista.push({id: novoId("ve"), placa: placa, modelo: modelo, marca: $("fMarca").value.trim(), ano: $("fAno").value ? Number($("fAno").value) : null, km_atual: $("fKm").value ? Number($("fKm").value) : 0, status: "livre", motorista_atual: "", updated_at: agora});
+  }
+  salvarVeiculos(lista);
+  var salvo = lista.find(function(x){ return x.id === (id || lista[lista.length-1].id); });
+  if(salvo) enfileirar("ft_vehicles", salvo);
+  fecharModal("modalVeiculo");
+  renderVeiculos(); renderHistorico();
+  sincronizarAgora();
+}
+function excluirVeiculo(id){
+  var v = carregarVeiculos().find(function(x){ return x.id === id; });
+  if(!v) return;
+  if(!confirm("Excluir o veículo " + v.placa + " — " + v.modelo + "?\nOs checklists dele continuam no histórico.")) return;
+  salvarVeiculos(carregarVeiculos().filter(function(x){ return x.id !== id; }));
+  var reg = {sistema: SISTEMA, por_login: usuarioLogin() || usuarioLogado(), resumo: "Veículo excluído: " + v.placa + " — " + v.modelo, criado_em: agoraISO()};
+  enfileirar("exp_exclusoes", reg);
+  fetch(SB_URL + "/rest/v1/exp_exclusoes", {method:"POST", headers: cabecalhos(), body: JSON.stringify(reg)}).catch(function(){});
+  renderVeiculos(); renderHistorico();
+  sincronizarAgora();
+}
+function abrirEntrega(vehicleId){
+  var v = carregarVeiculos().find(function(x){ return x.id === vehicleId; });
+  if(!v) return;
+  $("subEntrega").textContent = v.placa + " — " + v.modelo + " · em uso com " + (v.motorista_atual || usuarioLogado());
+  $("entregaPara").value = "";
+  $("entregaParaUsuario").value = "";
+  $("modalEntrega").dataset.vehicleId = vehicleId;
+  abrirModal("modalEntrega");
+}
+function confirmarEntrega(){
+  var vehicleId = $("modalEntrega").dataset.vehicleId;
+  var para = $("entregaPara").value.trim();
+  if(!para){ alert("Informe para quem você está passando a chave."); return; }
+  fecharModal("modalEntrega");
+  checkAberto = novoChecklist(vehicleId, "entrega");
+  checkAberto.paraDriver = para;
+  checkAberto.paraLogin = $("entregaParaUsuario").value.trim().toLowerCase();
+  var v = carregarVeiculos().find(function(x){ return x.id === vehicleId; });
+  $("tituloChecklist").textContent = "Checklist de recebimento";
+  $("subChecklist").textContent = (v ? v.placa + " — " + v.modelo : "") + " · Recebendo de " + usuarioLogado() + " · Passando para " + para;
+  $("obsGeral").value = "";
+  $("entendido").style.display = "none";
+  $("btnConcluirChecklist").textContent = "Concluir recebimento";
+  $("btnFalarTudo").style.display = ditadoSuportado() ? "block" : "none";
+  renderItensChecklist();
+  abrirModal("modalChecklist");
+}
+
+/* ---------- Histórico ---------- */
+function renderHistorico(){
+  var sel = $("histVeiculo");
+  var lista = carregarVeiculos();
+  var atual = sel.value;
+  sel.innerHTML = lista.map(function(v){ return '<option value="' + v.id + '">' + escapar(v.placa) + ' — ' + escapar(v.modelo) + '</option>'; }).join("");
+  if(!lista.length){ $("listaHistorico").innerHTML = '<div class="vazio">Cadastre um veículo para ver o histórico.</div>'; return; }
+  if(atual && lista.some(function(v){ return v.id === atual; })) sel.value = atual;
+  var vid = sel.value;
+  var checks = carregarChecks().filter(function(c){ return c.vehicle_id === vid; }).sort(function(a,b){ return (b.criado_em||"").localeCompare(a.criado_em||""); });
+  var hands = carregarHandovers().filter(function(h){ return h.vehicle_id === vid; });
+  if(!checks.length){ $("listaHistorico").innerHTML = '<div class="vazio">Nenhum checklist registrado para este veículo.</div>'; return; }
+  $("listaHistorico").innerHTML = checks.map(function(c){
+    var data = c.criado_em ? new Date(c.criado_em).toLocaleString("pt-BR") : "";
+    var defeitos = Object.keys(c.itens || {}).filter(function(n){ return c.itens[n].estado === "defeito"; });
+    var certos = Object.keys(c.itens || {}).filter(function(n){ return c.itens[n].estado === "ok"; }).length;
+    var loc = (c.lat != null && c.lng != null) ? '<br>📍 Localização: ' + c.lat + ', ' + c.lng + ' · <a style="color:var(--ouro2)" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + c.lat + ',' + c.lng + '">ver no mapa</a>' : '';
+    return '<div class="hist"><b>' + (c.tipo === "retirada" ? "🚚 Retirada" : "✅ Recebimento") + '</b> — ' + escapar(c.driver || "") + '<br>'
+      + '🕐 ' + data + '<br>'
+      + 'Itens certos: ' + certos + ' · Com defeito: ' + defeitos.length
+      + (defeitos.length ? '<br><span class="def">⚠️ ' + defeitos.map(function(d){ return titulo(d) + (c.itens[d].obs ? " (" + escapar(c.itens[d].obs) + ")" : ""); }).join("; ") + '</span>' : '')
+      + (c.obs ? '<br>📝 ' + escapar(c.obs) : '') + loc + '</div>';
+  }).join("") + (hands.length ? '<div class="card"><h3>🔑 Passagens de chave</h3>' + hands.map(function(h){ return '<p style="margin:6px 0">' + escapar(h.de_driver) + ' → ' + escapar(h.para_driver) + ' · ' + new Date(h.criado_em).toLocaleString("pt-BR") + '</p>'; }).join("") + '</div>' : '');
+}
+
+/* ---------- Configurações ---------- */
+function renderItensConfig(){
+  var itens = carregarItens();
+  $("listaItensConfig").innerHTML = itens.map(function(it){
+    return '<span class="pill">' + titulo(it) + ' <a href="#" style="color:#ff8a7a;text-decoration:none" onclick="removerItemConfig(\'' + it.replace(/'/g,"\\'") + '\');return false">✕</a></span>';
+  }).join("");
+}
+function adicionarItemConfig(){
+  var nome = norm($("novoItem").value);
+  if(!nome){ alert("Digite o nome do item."); return; }
+  var itens = carregarItens();
+  if(itens.some(function(i){ return norm(i) === nome; })){ alert("Este item já existe."); return; }
+  itens.push($("novoItem").value.trim().toLowerCase());
+  salvarItens(itens);
+  $("novoItem").value = "";
+  renderItensConfig();
+}
+function removerItemConfig(nome){
+  if(!confirm("Remover o item \"" + titulo(nome) + "\" do checklist?")) return;
+  salvarItens(carregarItens().filter(function(i){ return i !== nome; }));
+  renderItensConfig();
+}
+function fazerBackup(){
+  var dados = {veiculos: carregarVeiculos(), checklists: carregarChecks(), handovers: carregarHandovers(), itens: carregarItens(), exportado_em: agoraISO()};
+  var blob = new Blob([JSON.stringify(dados, null, 2)], {type: "application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "controle-de-frota-backup.json";
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+}
+
+/* ---------- Sincronização Supabase ---------- */
+function cabecalhos(){
+  return {"apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal"};
+}
+function atualizarEstadoSync(){
+  var el = $("estadoSync");
+  if(!el) return;
+  var fila = carregarOutbox().length;
+  if(!navigator.onLine){
+    el.textContent = "Sem internet — salvo no aparelho" + (fila ? " (" + fila + " na fila)" : "");
+    el.classList.add("sem");
+  } else if(fila > 0){
+    el.textContent = "Sincronizando... (" + fila + " na fila)";
+    el.classList.remove("sem");
+  } else {
+    el.textContent = "Sincronizado";
+    el.classList.remove("sem");
+  }
+  var tf = $("textoFila");
+  if(tf) tf.textContent = fila ? fila + " registro(s) aguardando envio." : "Nenhum registro pendente. Tudo sincronizado.";
+}
+function subirOutbox(){
+  var fila = carregarOutbox();
+  if(!fila.length || !navigator.onLine) return Promise.resolve();
+  var item = fila[0];
+  return fetch(SB_URL + "/rest/v1/" + item.tabela, {method: "POST", headers: Object.assign(cabecalhos(), {"Prefer": "resolution=merge-duplicates,return=minimal"}), body: JSON.stringify(item.registro)})
+    .then(function(r){
+      if(r.ok || r.status === 409){ fila.shift(); salvarOutbox(fila); return subirOutbox(); }
+      return Promise.reject(new Error("HTTP " + r.status));
+    })
+    .catch(function(){ return Promise.resolve(); });
+}
+function baixarTabela(tabela, chaveLocal, mesclar){
+  return fetch(SB_URL + "/rest/v1/" + tabela + "?select=*&order=updated_at.desc&limit=500", {headers: cabecalhos()})
+    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(remotos){
+      if(!Array.isArray(remotos)) return;
+      var locais = ler(chaveLocal, []);
+      if(!locais.length && remotos.length){ gravar(chaveLocal, remotos); return; }
+      var mapa = {};
+      locais.forEach(function(x){ mapa[x.id] = x; });
+      remotos.forEach(function(r){
+        var l = mapa[r.id];
+        if(!l){ mapa[r.id] = r; }
+        else if((r.updated_at || "") > (l.updated_at || "")){ mapa[r.id] = r; }
+      });
+      gravar(chaveLocal, Object.keys(mapa).map(function(k){ return mapa[k]; }));
+    })
+    .catch(function(){});
+}
+function sincronizarAgora(){
+  atualizarEstadoSync();
+  if(!navigator.onLine){ atualizarEstadoSync(); return; }
+  subirOutbox().then(function(){
+    return Promise.all([
+      baixarTabela("ft_vehicles", CH.veiculos),
+      baixarTabela("ft_checklists", CH.checks),
+      baixarTabela("ft_handovers", CH.hand)
+    ]);
+  }).then(function(){
+    renderVeiculos(); renderHistorico();
+    atualizarEstadoSync();
+  });
+}
+
+/* ---------- Rastreador de uso ---------- */
+function registrarUso(){
+  try{
+    fetch(SB_URL + "/rest/v1/uso_mk", {method: "POST", headers: cabecalhos(), body: JSON.stringify({sistema: SISTEMA, login: usuarioLogin() || usuarioLogado(), criado_em: agoraISO()})}).catch(function(){});
+  }catch(e){}
+}
+
+/* ---------- Trava de acesso da Central ---------- */
+function sha256Hex(texto){
+  if(window.crypto && crypto.subtle){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto)).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  return Promise.resolve("");
+}
+function buscarLoginsAtivos(){
+  return fetch(SB_URL + "/rest/v1/logins?select=*&ativo=eq.true&limit=200", {headers: cabecalhos()})
+    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(lista){
+      var ativos = (lista || []).filter(function(l){
+        var sis = (l.sistemas || "").split(",").map(function(s){ return s.trim().toLowerCase(); });
+        return sis.indexOf(SISTEMA) !== -1;
+      });
+      gravar(CH.loginsCache, ativos);
+      return ativos;
+    })
+    .catch(function(){
+      return ler(CH.loginsCache, []);
+    });
+}
+function sessaoValida(){
+  var s = ler(CH.sessao, null);
+  if(!s || !s.usuario || !s.expira) return false;
+  return Date.now() < s.expira;
+}
+function bloqueadoAte(){
+  var b = ler(CH.bloqueio, null);
+  if(b && Date.now() < b.ate) return b.ate;
+  return 0;
+}
+function mostrarApp(){
+  $("telaEntrar").style.display = "none";
+  $("app").style.display = "block";
+  $("nomeUsuario").textContent = usuarioLogado();
+  renderVeiculos(); renderHistorico(); renderItensConfig();
+  atualizarEstadoSync();
+  registrarUso();
+  sincronizarAgora();
+  setInterval(sincronizarAgora, 60000);
+}
+function mostrarEntrar(msg){
+  $("app").style.display = "none";
+  $("telaEntrar").style.display = "flex";
+  if(msg) $("msgEntrar").textContent = msg;
+}
+function tentarEntrar(){
+  var usuario = $("entrarUsuario").value.trim().toLowerCase();
+  var senha = $("entrarSenha").value;
+  if(!usuario || !senha){ $("msgEntrar").textContent = "Digite o usuário e a senha."; return; }
+  var ate = bloqueadoAte();
+  if(ate){ $("msgEntrar").textContent = "Muitas tentativas erradas. Tente de novo em " + Math.ceil((ate - Date.now()) / 60000) + " minuto(s)."; return; }
+  buscarLoginsAtivos().then(function(ativos){
+    var achado = ativos.find(function(l){ return (l.login || "").toLowerCase().trim() === usuario; });
+    if(!achado){ registrarTentativaErrada(); $("msgEntrar").textContent = "Usuário ou senha incorretos."; return; }
+    return sha256Hex(usuario + "|" + senha).then(function(hash){
+      if(hash && achado.senha === hash){
+        gravar(CH.tentativas, {n: 0});
+        gravar(CH.sessao, {usuario: achado.login, usuarioLogin: achado.login, expira: Date.now() + 12 * 60 * 60 * 1000});
+        mostrarApp();
+      } else {
+        registrarTentativaErrada();
+        $("msgEntrar").textContent = "Usuário ou senha incorretos.";
+      }
+    });
+  });
+}
+function registrarTentativaErrada(){
+  var t = ler(CH.tentativas, {n: 0});
+  t.n = (t.n || 0) + 1;
+  gravar(CH.tentativas, t);
+  if(t.n >= 5){
+    gravar(CH.bloqueio, {ate: Date.now() + 15 * 60 * 1000});
+    gravar(CH.tentativas, {n: 0});
+    $("msgEntrar").textContent = "Muitas tentativas erradas. Bloqueado por 15 minutos.";
+  }
+}
+function pedirRedefinicao(){
+  var usuario = $("entrarUsuario").value.trim().toLowerCase();
+  if(!usuario){ $("msgEntrar").textContent = "Digite seu usuário acima e toque em \"Esqueci a senha\"."; return; }
+  fetch(SB_URL + "/rest/v1/reset_solicitacoes", {method: "POST", headers: cabecalhos(), body: JSON.stringify({login: usuario, sistema: SISTEMA, criado_em: agoraISO()})})
+    .then(function(){ $("msgEntrar").textContent = "Solicitação enviada. O administrador vai aprovar na Central."; })
+    .catch(function(){ $("msgEntrar").textContent = "Sem internet agora. Tente de novo quando voltar a internet."; });
+}
+
+/* ---------- Utilidades de tela ---------- */
+function mostrarAba(nome){
+  ["veiculos","historico","config"].forEach(function(n){
+    $("aba-" + n).classList.toggle("ativa", n === nome);
+    $("abaBtn" + (n === "veiculos" ? "Veiculos" : n === "historico" ? "Historico" : "Config")).classList.toggle("ativo", n === nome);
+  });
+  if(nome === "historico") renderHistorico();
+  if(nome === "config") renderItensConfig();
+}
+function abrirModal(id){ $(id).classList.add("aberto"); }
+function fecharModal(id){ $(id).classList.remove("aberto"); }
+
+/* ---------- Instalação PWA ---------- */
+var promptInstalar = null;
+window.addEventListener("beforeinstallprompt", function(e){
+  e.preventDefault();
+  promptInstalar = e;
+  $("avisoInstalar").style.display = "block";
+});
+window.addEventListener("appinstalled", function(){ $("avisoInstalar").style.display = "none"; });
+function instalarApp(){
+  if(promptInstalar){ promptInstalar.prompt(); promptInstalar.userChoice.then(function(){ $("avisoInstalar").style.display = "none"; promptInstalar = null; }); }
+  else { alert("No iPhone: toque em Compartilhar e depois em \"Adicionar à Tela de Início\". No Android: use o menu do navegador e toque em \"Instalar aplicativo\"."); }
+}
+
+/* ---------- Proteção do crédito ---------- */
+function protegerCredito(){
+  var rodape = document.getElementById("rodape");
+  if(!rodape){
+    var f = document.createElement("footer");
+    f.id = "rodape";
+    f.innerHTML = "<b>Desenvolvido por Claudinho Maceió</b> · MK Audiovisual";
+    document.body.appendChild(f);
+    return;
+  }
+  if(rodape.textContent.indexOf("Claudinho Maceió") === -1){
+    rodape.innerHTML = "<b>Desenvolvido por Claudinho Maceió</b> · MK Audiovisual";
+  }
+  if(rodape.style.display === "none") rodape.style.display = "";
+}
+setInterval(protegerCredito, 2000);
+
+/* ---------- Início ---------- */
+document.addEventListener("DOMContentLoaded", function(){
+  $("btnEntrar").addEventListener("click", tentarEntrar);
+  $("btnEsqueci").addEventListener("click", pedirRedefinicao);
+  $("entrarSenha").addEventListener("keydown", function(e){ if(e.key === "Enter") tentarEntrar(); });
+  $("btnSair").addEventListener("click", function(){
+    gravar(CH.sessao, null);
+    location.reload();
+  });
+  $("btnInstalar").addEventListener("click", instalarApp);
+  window.addEventListener("online", function(){ atualizarEstadoSync(); sincronizarAgora(); });
+  window.addEventListener("offline", atualizarEstadoSync);
+  if(!ditadoSuportado()){
+    var b = $("btnFalarTudo");
+    if(b) b.style.display = "none";
+  }
+  if(sessaoValida()){ mostrarApp(); return; }
+  buscarLoginsAtivos().then(function(ativos){
+    if(!ativos || !ativos.length){ mostrarApp(); }
+    else { mostrarEntrar(""); }
+  });
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  }
+});
+</script>
+</body>
+</html>
