@@ -96,6 +96,14 @@ footer b{color:var(--ouro)}
 #telaCadastro h1{color:var(--ouro);text-align:center;margin-bottom:4px}
 #telaCadastro p{text-align:center;color:var(--muted);margin-bottom:16px}
 #msgCadastro{color:#ff8a7a;text-align:center;min-height:20px;margin-top:10px;font-weight:700}
+.relatorio-tabela{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.relatorio-tabela th,.relatorio-tabela td{border:1px solid #444;padding:8px 6px;text-align:left;vertical-align:top}
+.relatorio-tabela th{background:#222;color:var(--ouro2)}
+.relatorio-tabela tr:nth-child(even) td{background:#161616}
+.aviso-item{border:2px solid var(--ouro);border-radius:12px;padding:12px;margin-bottom:10px;background:#141414}
+.aviso-item.nao-lido{border-color:var(--vermelho);background:#1c1212}
+.aviso-novo{display:inline-block;background:var(--vermelho);color:#fff;font-size:12px;font-weight:800;border-radius:12px;padding:2px 8px;margin-left:6px}
+#modalAviso .modal{border-color:var(--vermelho)}
 </style>
 </head>
 <body>
@@ -162,6 +170,8 @@ footer b{color:var(--ouro)}
   <button id="abaBtnMultas" data-aba="multas" onclick="mostrarAba('multas')">⚠️ Multas</button>
   <button id="abaBtnOcorrencias" data-aba="ocorrencias" onclick="mostrarAba('ocorrencias')">🚨 Ocorrências</button>
   <button id="abaBtnManutencao" data-aba="manutencao" onclick="mostrarAba('manutencao')">🔧 Manutenção</button>
+  <button id="abaBtnRelatorios" data-aba="relatorios" onclick="mostrarAba('relatorios')">📊 Relatórios</button>
+  <button id="abaBtnAvisos" data-aba="avisos" onclick="mostrarAba('avisos')">📣 Avisos <span id="bolhaAvisos" style="display:none;background:var(--vermelho);color:#fff;border-radius:12px;padding:1px 7px;font-size:12px">0</span></button>
   <button id="abaBtnPerfil" data-aba="perfil" onclick="mostrarAba('perfil')">👤 Meu perfil</button>
   <button id="abaBtnConfig" data-aba="config" onclick="mostrarAba('config')">⚙️ Ajustes</button>
 </nav>
@@ -254,6 +264,54 @@ footer b{color:var(--ouro)}
       <select id="manHistVeiculo" onchange="renderManutencoes()"></select>
     </div>
     <div id="listaManutencoes"></div>
+  </section>
+  <section id="aba-relatorios" class="aba">
+    <div class="card">
+      <h2>📊 Relatórios</h2>
+      <p style="color:var(--muted);font-size:14px">Só o administrador e o operador (RH) veem os relatórios.</p>
+      <label for="relTipo">Tipo de relatório</label>
+      <select id="relTipo" onchange="gerarRelatorio()">
+        <option value="motorista">Por motorista</option>
+        <option value="veiculo">Por veículo</option>
+        <option value="multas">Multas</option>
+        <option value="ocorrencias">Ocorrências</option>
+        <option value="manutencoes">Manutenções</option>
+        <option value="cnh">CNH a vencer</option>
+      </select>
+      <label for="relInicio">Período — de</label>
+      <input id="relInicio" type="date">
+      <label for="relFim">Período — até</label>
+      <input id="relFim" type="date">
+      <label for="relMotorista">Motorista</label>
+      <select id="relMotorista" onchange="gerarRelatorio()"><option value="">Todos os motoristas</option></select>
+      <label for="relVeiculo">Veículo</label>
+      <select id="relVeiculo" onchange="gerarRelatorio()"><option value="">Todos os veículos</option></select>
+      <button class="btn btn-ouro" onclick="gerarRelatorio()">Gerar relatório</button>
+    </div>
+    <div class="card">
+      <h2>Resultado</h2>
+      <div id="relResumo" style="color:var(--muted)">Escolha o tipo e toque em "Gerar relatório".</div>
+      <div id="relResultado" style="overflow-x:auto"></div>
+      <button class="btn btn-ouro" id="btnRelPdf" onclick="baixarRelatorioPdf()" style="display:none">Baixar em PDF</button>
+      <button class="btn btn-escuro" id="btnRelCsv" onclick="baixarRelatorioCsv()" style="display:none">Baixar em CSV</button>
+    </div>
+  </section>
+  <section id="aba-avisos" class="aba">
+    <div class="card" id="cardNovoAviso">
+      <h2>📣 Enviar aviso aos motoristas</h2>
+      <p style="color:var(--muted);font-size:14px">Só o administrador e o operador (RH) enviam. O motorista recebe um pop-up no aplicativo.</p>
+      <label for="avTitulo">Título do aviso</label>
+      <input id="avTitulo" type="text" placeholder="Ex.: Reunião amanhã às 8h">
+      <label for="avMensagem">Mensagem</label>
+      <textarea id="avMensagem" rows="3" placeholder="Escreva o aviso..."></textarea>
+      <label for="avPara">Enviar para</label>
+      <select id="avPara"></select>
+      <label for="avFoto">Foto (opcional)</label>
+      <input id="avFoto" type="file" accept="image/*">
+      <img id="avFotoPrev" style="display:none;max-width:100%;border-radius:10px;margin-top:8px" alt="Foto do aviso">
+      <button class="btn btn-ouro" onclick="enviarAviso()">Enviar aviso</button>
+    </div>
+    <div id="listaAvisos"></div>
   </section>
   <section id="aba-perfil" class="aba">
     <div class="card" style="text-align:center">
@@ -349,6 +407,16 @@ footer b{color:var(--ouro)}
   </div>
 </div>
 
+<div class="modal-fundo" id="modalAviso">
+  <div class="modal" style="border-color:var(--vermelho)">
+    <h2 id="tituloAviso">📣 Aviso</h2>
+    <p class="sub" id="subAviso"></p>
+    <p id="textoAviso" style="font-size:17px;line-height:1.6;white-space:pre-wrap"></p>
+    <img id="fotoAviso" class="foto-multa" style="display:none" alt="Foto do aviso">
+    <button class="btn btn-ouro" onclick="fecharAvisoAtual()">Li o aviso</button>
+  </div>
+</div>
+
 <footer id="rodape"><b>Desenvolvido por Claudinho Maceió</b> · MK Audiovisual</footer>
 
 <script>
@@ -358,8 +426,8 @@ var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
 var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
 var SISTEMA = "controle-de-frota";
 var ITENS_PADRAO = ["pneu","paralama","farol","freio","óleo","água","lataria","vidros","luzes","estepe","documentos","limpeza"];
-var CH = {veiculos:"ft_veiculos_v1", checks:"ft_checklists_v1", hand:"ft_handovers_v1", cfg:"ft_config_v1", outbox:"ft_outbox_v1", sessao:"ft_sessao_v1", loginsCache:"ft_logins_cache_v1", bloqueio:"ft_bloqueio_v1", tentativas:"ft_tentativas_v1", drivers:"ft_drivers_v1", multas:"ft_multas_v1", ocorr:"ft_ocorrencias_v1", manut:"ft_manutencoes_v1", multasVistas:"ft_multas_vistas_v1"};
-var ABAS_TODAS = ["veiculos","historico","multas","ocorrencias","manutencao","perfil","config"];
+var CH = {veiculos:"ft_veiculos_v1", checks:"ft_checklists_v1", hand:"ft_handovers_v1", cfg:"ft_config_v1", outbox:"ft_outbox_v1", sessao:"ft_sessao_v1", loginsCache:"ft_logins_cache_v1", bloqueio:"ft_bloqueio_v1", tentativas:"ft_tentativas_v1", drivers:"ft_drivers_v1", multas:"ft_multas_v1", ocorr:"ft_ocorrencias_v1", manut:"ft_manutencoes_v1", multasVistas:"ft_multas_vistas_v1", avisos:"ft_avisos_v1", leituras:"ft_avisos_leitura_v1", avisosVistos:"ft_avisos_vistos_v1"};
+var ABAS_TODAS = ["veiculos","historico","multas","ocorrencias","manutencao","relatorios","avisos","perfil","config"];
 var PALAVRAS_OK = ["ok","bom","boa","certo","certa","beleza","tudo certo","tudo ok","normal","funcionando","em dia","limpo","limpa","novo","nova"];
 var PALAVRAS_DEFEITO = ["defeito","ruim","quebrado","quebrada","furado","furada","amassado","amassada","vazando","vazamento","sem","faltando","falta","riscado","riscada","trincado","trincada","estragado","estragada","sujo","suja","vencido","vencida","baixo","baixa","apagado","apagada","não funciona","nao funciona","não acende","nao acende"];
 var SINONIMOS = {"pneus":"pneu","paralamas":"paralama","farois":"farol","faroes":"farol","freios":"freio","oleo":"óleo","agua":"água","vidro":"vidros","luz":"luzes","estepes":"estepe","documento":"documentos","limpo":"limpeza","pára-lama":"paralama","para-lama":"paralama","para lama":"paralama"};
@@ -416,11 +484,26 @@ function meuPerfil(){
   if(!login) return null;
   return carregarDrivers().find(function(x){ return x.login === login; }) || null;
 }
+function carregarAvisos(){ return ler(CH.avisos, []); }
+function salvarAvisos(a){ gravar(CH.avisos, a); }
+function carregarLeituras(){ return ler(CH.leituras, []); }
+function salvarLeituras(l){ gravar(CH.leituras, l); }
 function ehAdmin(){
   var s = ler(CH.sessao, null);
   if(!s) return true; /* modo aberto (nenhum login na Central): v1 abria direto com acesso total */
   return s.admin === true || (s.usuarioLogin || "").toLowerCase() === "claudinho" || (s.usuario || "").toLowerCase() === "claudinho";
 }
+/* Operador (RH, estilo Stephanie): login criado na Central com abas
+   liberadas e SEM perfil de motorista. Ve tudo (todos os motoristas e
+   veiculos) mas nao ve Ajustes/administracao. O motorista tem perfil em
+   ft_drivers; o operador nao tem. */
+function ehOperador(){
+  if(ehAdmin()) return false;
+  var s = ler(CH.sessao, null);
+  if(!s || !s.abas || !s.abas.length) return false;
+  return !meuPerfil();
+}
+function podeVerTudo(){ return ehAdmin() || ehOperador(); }
 function abasDoRegistro(reg){
   if(!reg || reg.abas == null) return null;
   var a = reg.abas;
@@ -433,12 +516,14 @@ function abasDoRegistro(reg){
 function abasLiberadas(){
   if(ehAdmin()) return ABAS_TODAS.slice();
   var s = ler(CH.sessao, null);
-  if(!s || !s.abas || !s.abas.length) return ABAS_TODAS.slice();
-  return ABAS_TODAS.filter(function(t){ return s.abas.indexOf(t) !== -1; });
+  var lista = (!s || !s.abas || !s.abas.length) ? ABAS_TODAS.slice() : ABAS_TODAS.filter(function(t){ return s.abas.indexOf(t) !== -1; });
+  if(ehOperador()) lista = lista.filter(function(t){ return t !== "config"; });
+  if(!podeVerTudo()) lista = lista.filter(function(t){ return t !== "relatorios"; });
+  return lista;
 }
 function aplicarPermissoesAbas(){
   var ok = abasLiberadas();
-  var mapaBtn = {veiculos:"abaBtnVeiculos", historico:"abaBtnHistorico", multas:"abaBtnMultas", ocorrencias:"abaBtnOcorrencias", manutencao:"abaBtnManutencao", perfil:"abaBtnPerfil", config:"abaBtnConfig"};
+  var mapaBtn = {veiculos:"abaBtnVeiculos", historico:"abaBtnHistorico", multas:"abaBtnMultas", ocorrencias:"abaBtnOcorrencias", manutencao:"abaBtnManutencao", relatorios:"abaBtnRelatorios", avisos:"abaBtnAvisos", perfil:"abaBtnPerfil", config:"abaBtnConfig"};
   Object.keys(mapaBtn).forEach(function(n){
     var b = $(mapaBtn[n]);
     if(b) b.style.display = (ok.indexOf(n) !== -1) ? "" : "none";
@@ -844,7 +929,7 @@ function concluirChecklist(){
 /* ---------- Veículos ---------- */
 function veiculosVisiveis(){
   var lista = carregarVeiculos();
-  if(ehAdmin() || !usuarioLogin()) return lista;
+  if(podeVerTudo() || !usuarioLogin()) return lista;
   var eu = usuarioLogin();
   return lista.filter(function(v){
     if(v.status !== "em uso") return true;
@@ -860,7 +945,7 @@ function renderVeiculos(){
   el.innerHTML = lista.map(function(v){
     var emUso = v.status === "em uso";
     var meu = emUso && (v.motorista_login === usuarioLogin() || (!v.motorista_login && v.motorista_atual === usuarioLogado()));
-    var rotulo = emUso ? (ehAdmin() ? "Em uso — " + escapar(v.motorista_atual || "") : (meu ? "Em uso — com você" : "Em uso")) : "Livre";
+    var rotulo = emUso ? (podeVerTudo() ? "Em uso — " + escapar(v.motorista_atual || "") : (meu ? "Em uso — com você" : "Em uso")) : "Livre";
     return '<div class="veiculo ' + (emUso ? "emuso" : "") + '">'
       + '<div class="placa">' + escapar(v.placa) + '</div>'
       + '<div class="modelo">' + escapar(v.modelo) + '</div>'
@@ -868,7 +953,7 @@ function renderVeiculos(){
       + '<span class="etiqueta ' + (emUso ? "et-uso" : "et-livre") + '">' + rotulo + '</span>'
       + '<div style="margin-top:10px">'
       + (emUso
-          ? ((meu || ehAdmin()) ? '<button class="btn btn-ouro btn-peq" onclick="abrirEntrega(\'' + v.id + '\')">✅ Entregue</button>' : '')
+          ? ((meu || podeVerTudo()) ? '<button class="btn btn-ouro btn-peq" onclick="abrirEntrega(\'' + v.id + '\')">✅ Entregue</button>' : '')
           : '<button class="btn btn-ouro btn-peq" onclick="abrirChecklist(\'' + v.id + '\', \'retirada\')">🚚 Pegar o veículo</button>')
       + (ehAdmin() ? '<button class="btn btn-escuro btn-peq" onclick="abrirFormVeiculo(\'' + v.id + '\')">Editar</button>' : '')
       + (ehAdmin() ? '<button class="btn btn-vermelho btn-peq" onclick="excluirVeiculo(\'' + v.id + '\')">Excluir</button>' : '')
@@ -958,13 +1043,13 @@ function renderHistorico(){
   if(atual && lista.some(function(v){ return v.id === atual; })) sel.value = atual;
   var vid = sel.value;
   var checks = carregarChecks().filter(function(c){ return c.vehicle_id === vid; });
-  if(!ehAdmin()){
+  if(!podeVerTudo()){
     var eu = usuarioLogin();
     checks = checks.filter(function(c){ return c.driver_login === eu || (!c.driver_login && c.driver === usuarioLogado()); });
   }
   checks.sort(function(a,b){ return (b.criado_em||"").localeCompare(a.criado_em||""); });
   var hands = carregarHandovers().filter(function(h){ return h.vehicle_id === vid; });
-  if(!ehAdmin()) hands = hands.filter(function(h){ return h.de_driver === usuarioLogado() || h.para_driver === usuarioLogado(); });
+  if(!podeVerTudo()) hands = hands.filter(function(h){ return h.de_driver === usuarioLogado() || h.para_driver === usuarioLogado(); });
   if(!checks.length){ $("listaHistorico").innerHTML = '<div class="vazio">Nenhum checklist registrado para este veículo.</div>'; return; }
   $("listaHistorico").innerHTML = checks.map(function(c){
     var data = c.criado_em ? new Date(c.criado_em).toLocaleString("pt-BR") : "";
@@ -972,7 +1057,7 @@ function renderHistorico(){
     var certos = Object.keys(c.itens || {}).filter(function(n){ return c.itens[n].estado === "ok"; }).length;
     var loc = (c.lat != null && c.lng != null) ? '<br>📍 Localização: ' + c.lat + ', ' + c.lng + ' · <a style="color:var(--ouro2)" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + c.lat + ',' + c.lng + '">ver no mapa</a>' : '';
     var fotoHtml = "";
-    if(ehAdmin()){
+    if(podeVerTudo()){
       var dr = carregarDrivers().find(function(x){ return x.login === c.driver_login; });
       if(dr && dr.foto) fotoHtml = '<img class="foto-mini" src="' + dr.foto + '" alt="">';
     }
@@ -1007,7 +1092,7 @@ function removerItemConfig(nome){
   renderItensConfig();
 }
 function fazerBackup(){
-  var dados = {veiculos: carregarVeiculos(), checklists: carregarChecks(), handovers: carregarHandovers(), itens: carregarItens(), exportado_em: agoraISO()};
+  var dados = {veiculos: carregarVeiculos(), checklists: carregarChecks(), handovers: carregarHandovers(), itens: carregarItens(), avisos: carregarAvisos(), leituras: carregarLeituras(), exportado_em: agoraISO()};
   var blob = new Blob([JSON.stringify(dados, null, 2)], {type: "application/json"});
   var a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -1049,8 +1134,15 @@ function subirOutbox(){
     .catch(function(){ return Promise.resolve(); });
 }
 function baixarTabela(tabela, chaveLocal, mesclar){
+  /* v1 usa updated_at; v2/v3 usam atualizado_em. Se a ordenacao por
+     updated_at falhar (coluna nao existe na tabela), tenta por criado_em.
+     Sem isso o pull das tabelas da v2/v3 falhava em silencio. */
   return fetch(SB_URL + "/rest/v1/" + tabela + "?select=*&order=updated_at.desc&limit=500", {headers: cabecalhos()})
-    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(r){
+      if(r.ok) return r.json();
+      return fetch(SB_URL + "/rest/v1/" + tabela + "?select=*&order=criado_em.desc&limit=500", {headers: cabecalhos()})
+        .then(function(r2){ if(!r2.ok) throw new Error("HTTP " + r2.status); return r2.json(); });
+    })
     .then(function(remotos){
       if(!Array.isArray(remotos)) return;
       var locais = ler(chaveLocal, []);
@@ -1077,10 +1169,12 @@ function sincronizarAgora(){
       baixarTabela("ft_drivers", CH.drivers),
       baixarTabela("ft_multas", CH.multas),
       baixarTabela("ft_ocorrencias", CH.ocorr),
-      baixarTabela("ft_manutencoes", CH.manut)
+      baixarTabela("ft_manutencoes", CH.manut),
+      baixarTabela("ft_avisos", CH.avisos),
+      baixarTabela("ft_avisos_leitura", CH.leituras)
     ]);
   }).then(function(){
-    renderVeiculos(); renderHistorico(); renderMultas(); renderOcorrencias(); renderManutencoes(); renderMotoristas(); renderPerfil();
+    renderVeiculos(); renderHistorico(); renderMultas(); renderOcorrencias(); renderManutencoes(); renderMotoristas(); renderPerfil(); renderAvisos(); verificarAvisosNovos();
     atualizarEstadoSync();
   });
 }
@@ -1136,8 +1230,8 @@ function mostrarApp(){
   $("app").style.display = "block";
   $("nomeUsuario").textContent = usuarioLogado();
   aplicarPermissoesAbas();
-  renderVeiculos(); renderHistorico(); renderItensConfig(); renderPerfil(); renderMotoristas(); renderMultas(); renderOcorrencias(); renderManutencoes();
-  verificarAlertas();
+  renderVeiculos(); renderHistorico(); renderItensConfig(); renderPerfil(); renderMotoristas(); renderMultas(); renderOcorrencias(); renderManutencoes(); renderAvisos();
+  verificarAlertas(); verificarAvisosNovos();
   atualizarEstadoSync();
   registrarUso();
   sincronizarAgora();
@@ -1257,13 +1351,14 @@ function renderMotoristas(){
 /* ---------- Multas ---------- */
 function renderMultas(){
   var admin = ehAdmin();
+  var tudo = podeVerTudo();
   $("cardNovaMulta").style.display = admin ? "" : "none";
   if(admin){
     $("multaDriver").innerHTML = carregarDrivers().map(function(d){ return '<option value="' + d.login + '">' + escapar(d.nome) + ' (@' + escapar(d.login) + ')</option>'; }).join("");
     $("multaVeiculo").innerHTML = carregarVeiculos().map(function(v){ return '<option value="' + v.id + '">' + escapar(v.placa) + ' — ' + escapar(v.modelo) + '</option>'; }).join("");
   }
   var lista = carregarMultas().slice().sort(function(a,b){ return (b.data || b.criado_em || "").localeCompare(a.data || a.criado_em || ""); });
-  if(!admin) lista = lista.filter(function(m){ return m.driver_login === usuarioLogin(); });
+  if(!tudo) lista = lista.filter(function(m){ return m.driver_login === usuarioLogin(); });
   var el = $("listaMultas");
   if(!lista.length){ el.innerHTML = '<div class="vazio">' + (admin ? "Nenhuma multa registrada." : "Você não tem nenhuma multa registrada.") + '</div>'; return; }
   el.innerHTML = lista.map(function(m){
@@ -1271,7 +1366,7 @@ function renderMultas(){
     var dr = carregarDrivers().find(function(x){ return x.login === m.driver_login; });
     return '<div class="multa-item"><b>⚠️ Multa — R$ ' + Number(m.valor || 0).toLocaleString("pt-BR", {minimumFractionDigits: 2}) + '</b>'
       + '<br>📅 ' + formatarDataBR(m.data) + (v ? ' · 🚚 ' + escapar(v.placa) + ' — ' + escapar(v.modelo) : '')
-      + (admin && dr ? '<br>👤 ' + escapar(dr.nome) + ' (@' + escapar(dr.login) + ')' : '')
+      + (tudo && dr ? '<br>👤 ' + escapar(dr.nome) + ' (@' + escapar(dr.login) + ')' : '')
       + (m.descricao ? '<br>' + escapar(m.descricao) : '')
       + (m.foto ? '<br><img class="foto-multa" src="' + m.foto + '" alt="Foto da multa">' : '')
       + '</div>';
@@ -1336,8 +1431,8 @@ function enviarOcorrencia(){
 }
 function renderOcorrencias(){
   var lista = carregarOcorrencias().slice().sort(function(a,b){ return (b.criado_em || "").localeCompare(a.criado_em || ""); });
-  var admin = ehAdmin();
-  if(!admin) lista = lista.filter(function(o){ return o.driver_login === usuarioLogin(); });
+  var tudo = podeVerTudo();
+  if(!tudo) lista = lista.filter(function(o){ return o.driver_login === usuarioLogin(); });
   var el = $("listaOcorrencias");
   if(!lista.length){ el.innerHTML = '<div class="vazio">Nenhuma ocorrência registrada.</div>'; return; }
   el.innerHTML = lista.map(function(o){
@@ -1345,7 +1440,7 @@ function renderOcorrencias(){
     var dr = carregarDrivers().find(function(x){ return x.login === o.driver_login; });
     var loc = (o.lat != null && o.lng != null) ? '<br>📍 ' + o.lat + ', ' + o.lng + ' · <a style="color:var(--ouro2)" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + o.lat + ',' + o.lng + '">ver no mapa</a>' : '';
     return '<div class="hist"><b>🚨 ' + escapar(o.tipo) + '</b>' + (v ? ' — ' + escapar(v.placa) + ' — ' + escapar(v.modelo) : '')
-      + (admin && dr ? '<br>👤 ' + escapar(dr.nome) + ' (@' + escapar(dr.login) + ')' : '')
+      + (tudo && dr ? '<br>👤 ' + escapar(dr.nome) + ' (@' + escapar(dr.login) + ')' : '')
       + '<br>🕐 ' + new Date(o.criado_em).toLocaleString("pt-BR")
       + '<br>' + escapar(o.descricao) + loc
       + (o.foto ? '<br><img class="foto-multa" src="' + o.foto + '" alt="Foto da ocorrência">' : '') + '</div>';
@@ -1355,6 +1450,7 @@ function renderOcorrencias(){
 /* ---------- Manutenção ---------- */
 function renderManutencoes(){
   var admin = ehAdmin();
+  var tudo = podeVerTudo();
   var veiculos = veiculosVisiveis();
   var opt = veiculos.map(function(v){ return '<option value="' + v.id + '">' + escapar(v.placa) + ' — ' + escapar(v.modelo) + '</option>'; }).join("");
   $("manVeiculo").innerHTML = opt;
@@ -1364,7 +1460,7 @@ function renderManutencoes(){
   if(atual && veiculos.some(function(v){ return v.id === atual; })) sel.value = atual;
   var vid = sel.value;
   var lista = carregarManutencoes().filter(function(m){ return m.vehicle_id === vid; }).sort(function(a,b){ return (b.data || b.criado_em || "").localeCompare(a.data || a.criado_em || ""); });
-  if(!admin){
+  if(!tudo){
     var eu = usuarioLogin();
     var v = carregarVeiculos().find(function(x){ return x.id === vid; });
     var meuVeiculo = !!(v && (v.motorista_login === eu || (!v.motorista_login && v.motorista_atual === usuarioLogado())));
@@ -1375,7 +1471,7 @@ function renderManutencoes(){
   el.innerHTML = lista.map(function(m){
     var dr = carregarDrivers().find(function(x){ return x.login === m.driver_login; });
     return '<div class="hist"><b>🔧 ' + escapar(m.tipo) + '</b> — ' + formatarDataBR(m.data)
-      + (admin && dr ? '<br>👤 ' + escapar(dr.nome) + ' (@' + escapar(dr.login) + ')' : '')
+      + (tudo && dr ? '<br>👤 ' + escapar(dr.nome) + ' (@' + escapar(dr.login) + ')' : '')
       + (m.km != null ? '<br>🛣️ ' + Number(m.km).toLocaleString("pt-BR") + ' km' : '')
       + (m.custo != null ? '<br>💰 R$ ' + Number(m.custo).toLocaleString("pt-BR", {minimumFractionDigits: 2}) : '')
       + (m.obs ? '<br>📝 ' + escapar(m.obs) : '') + '</div>';
@@ -1402,8 +1498,7 @@ function verificarAlertas(){
   var banner = $("bannerAlertas");
   if(!banner) return;
   var html = "";
-  var admin = ehAdmin();
-  if(!admin){
+  if(!podeVerTudo()){
     var p = meuPerfil();
     if(p && p.cnh_vencimento){
       var info = infoVencimentoCnh(p.cnh_vencimento);
@@ -1429,10 +1524,302 @@ function verificarAlertas(){
   banner.innerHTML = html;
 }
 
+/* ---------- Relatórios (admin + operador) ---------- */
+var JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+var jspdfPronto = false, jspdfCarregando = null;
+function carregarJsPDF(){
+  if(jspdfPronto) return Promise.resolve(true);
+  if(jspdfCarregando) return jspdfCarregando;
+  jspdfCarregando = new Promise(function(resolve, reject){
+    if(window.jspdf && window.jspdf.jsPDF){ jspdfPronto = true; resolve(true); return; }
+    if(!navigator.onLine){ reject(new Error("O gerador de PDF precisa de internet na primeira vez.")); return; }
+    var s = document.createElement("script");
+    s.src = JSPDF_URL;
+    s.onload = function(){ jspdfPronto = !!(window.jspdf && window.jspdf.jsPDF); if(jspdfPronto) resolve(true); else reject(new Error("Não consegui carregar o gerador de PDF.")); };
+    s.onerror = function(){ reject(new Error("Não consegui baixar o gerador de PDF. Confira a internet e tente de novo.")); };
+    document.head.appendChild(s);
+  });
+  jspdfCarregando.then(null, function(){ jspdfCarregando = null; });
+  return jspdfCarregando;
+}
+var relatorioAtual = null;
+function dataNoPeriodo(iso, ini, fim){
+  if(!iso) return false;
+  var d = String(iso).slice(0, 10);
+  if(ini && d < ini) return false;
+  if(fim && d > fim) return false;
+  return true;
+}
+function nomeMotorista(login){
+  var d = carregarDrivers().find(function(x){ return x.login === login; });
+  return d ? d.nome : (login || "—");
+}
+function placaVeiculo(id){
+  var v = carregarVeiculos().find(function(x){ return x.id === id; });
+  return v ? v.placa + " — " + v.modelo : "—";
+}
+function preencherFiltrosRelatorio(){
+  var selM = $("relMotorista");
+  var atualM = selM.value;
+  selM.innerHTML = '<option value="">Todos os motoristas</option>' + carregarDrivers().map(function(d){ return '<option value="' + d.login + '">' + escapar(d.nome) + ' (@' + escapar(d.login) + ')</option>'; }).join("");
+  if(atualM) selM.value = atualM;
+  var selV = $("relVeiculo");
+  var atualV = selV.value;
+  selV.innerHTML = '<option value="">Todos os veículos</option>' + carregarVeiculos().map(function(v){ return '<option value="' + v.id + '">' + escapar(v.placa) + ' — ' + escapar(v.modelo) + '</option>'; }).join("");
+  if(atualV) selV.value = atualV;
+}
+function reais(n){ return "R$ " + Number(n || 0).toLocaleString("pt-BR", {minimumFractionDigits: 2}); }
+function montarRelatorio(tipo, ini, fim, mot, vei){
+  var cab = [], lin = [], resumo = "";
+  var dentro = function(iso){ return dataNoPeriodo(iso, ini, fim); };
+  if(tipo === "motorista"){
+    cab = ["Motorista", "Checklists", "Retiradas", "Entregas", "Multas", "Valor multas", "Ocorrências", "Manutenções"];
+    var lista = carregarDrivers();
+    if(mot) lista = lista.filter(function(d){ return d.login === mot; });
+    lista.forEach(function(d){
+      var cks = carregarChecks().filter(function(c){ return c.driver_login === d.login && dentro(c.criado_em); });
+      var ret = cks.filter(function(c){ return c.tipo === "retirada"; }).length;
+      var ent = cks.filter(function(c){ return c.tipo === "entrega"; }).length;
+      var ms = carregarMultas().filter(function(m){ return m.driver_login === d.login && dentro(m.data || m.criado_em); });
+      var oc = carregarOcorrencias().filter(function(o){ return o.driver_login === d.login && dentro(o.criado_em); });
+      var mn = carregarManutencoes().filter(function(m){ return m.driver_login === d.login && dentro(m.data || m.criado_em); });
+      lin.push([d.nome, String(cks.length), String(ret), String(ent), String(ms.length), reais(ms.reduce(function(s,m){ return s + (Number(m.valor) || 0); }, 0)), String(oc.length), String(mn.length)]);
+    });
+    resumo = lin.length + " motorista(s) no relatório." + (ini || fim ? " Período: " + (ini ? formatarDataBR(ini) : "início") + " a " + (fim ? formatarDataBR(fim) : "hoje") + "." : " Sem filtro de período.");
+  } else if(tipo === "veiculo"){
+    cab = ["Veículo", "Checklists", "Retiradas", "Entregas", "Itens com defeito", "Manutenções", "Custo manutenção"];
+    var vs = carregarVeiculos();
+    if(vei) vs = vs.filter(function(v){ return v.id === vei; });
+    vs.forEach(function(v){
+      var cks = carregarChecks().filter(function(c){ return c.vehicle_id === v.id && dentro(c.criado_em); });
+      var ret = cks.filter(function(c){ return c.tipo === "retirada"; }).length;
+      var ent = cks.filter(function(c){ return c.tipo === "entrega"; }).length;
+      var def = 0;
+      cks.forEach(function(c){ Object.keys(c.itens || {}).forEach(function(n){ if(c.itens[n].estado === "defeito") def++; }); });
+      var mn = carregarManutencoes().filter(function(m){ return m.vehicle_id === v.id && dentro(m.data || m.criado_em); });
+      lin.push([v.placa + " — " + v.modelo, String(cks.length), String(ret), String(ent), String(def), String(mn.length), reais(mn.reduce(function(s,m){ return s + (Number(m.custo) || 0); }, 0))]);
+    });
+    resumo = lin.length + " veículo(s) no relatório." + (ini || fim ? " Período: " + (ini ? formatarDataBR(ini) : "início") + " a " + (fim ? formatarDataBR(fim) : "hoje") + "." : " Sem filtro de período.");
+  } else if(tipo === "multas"){
+    cab = ["Data", "Motorista", "Veículo", "Valor", "Descrição"];
+    var ms = carregarMultas().filter(function(m){ return dentro(m.data || m.criado_em) && (!mot || m.driver_login === mot) && (!vei || m.vehicle_id === vei); });
+    ms.sort(function(a,b){ return (b.data || "").localeCompare(a.data || ""); });
+    ms.forEach(function(m){ lin.push([formatarDataBR(m.data), nomeMotorista(m.driver_login), placaVeiculo(m.vehicle_id), reais(m.valor), m.descricao || ""]); });
+    resumo = ms.length + " multa(s) — total " + reais(ms.reduce(function(s,m){ return s + (Number(m.valor) || 0); }, 0)) + ".";
+  } else if(tipo === "ocorrencias"){
+    cab = ["Data/hora", "Motorista", "Veículo", "Tipo", "Descrição"];
+    var oc = carregarOcorrencias().filter(function(o){ return dentro(o.criado_em) && (!mot || o.driver_login === mot) && (!vei || o.vehicle_id === vei); });
+    oc.sort(function(a,b){ return (b.criado_em || "").localeCompare(a.criado_em || ""); });
+    oc.forEach(function(o){ lin.push([new Date(o.criado_em).toLocaleString("pt-BR"), nomeMotorista(o.driver_login), placaVeiculo(o.vehicle_id), o.tipo, o.descricao || ""]); });
+    resumo = oc.length + " ocorrência(s) no período.";
+  } else if(tipo === "manutencoes"){
+    cab = ["Data", "Veículo", "Motorista", "Tipo", "Km", "Custo", "Observação"];
+    var mn = carregarManutencoes().filter(function(m){ return dentro(m.data || m.criado_em) && (!mot || m.driver_login === mot) && (!vei || m.vehicle_id === vei); });
+    mn.sort(function(a,b){ return (b.data || "").localeCompare(a.data || ""); });
+    mn.forEach(function(m){ lin.push([formatarDataBR(m.data), placaVeiculo(m.vehicle_id), nomeMotorista(m.driver_login), m.tipo, m.km != null ? Number(m.km).toLocaleString("pt-BR") : "—", m.custo != null ? reais(m.custo) : "—", m.obs || ""]); });
+    resumo = mn.length + " manutenção(ões) — custo total " + reais(mn.reduce(function(s,m){ return s + (Number(m.custo) || 0); }, 0)) + ".";
+  } else if(tipo === "cnh"){
+    cab = ["Motorista", "CNH", "Categoria", "Vencimento", "Dias", "Situação"];
+    var ds = carregarDrivers().filter(function(d){ var inf = infoVencimentoCnh(d.cnh_vencimento); return inf && inf.perto; });
+    if(mot) ds = ds.filter(function(d){ return d.login === mot; });
+    ds.sort(function(a,b){ return (diasParaVencimento(a.cnh_vencimento) || 0) - (diasParaVencimento(b.cnh_vencimento) || 0); });
+    ds.forEach(function(d){
+      var dias = diasParaVencimento(d.cnh_vencimento);
+      lin.push([d.nome, d.cnh_numero || "—", d.cnh_categoria || "—", formatarDataBR(d.cnh_vencimento), String(dias), dias < 0 ? "Vencida há " + (-dias) + " dia(s)" : (dias === 0 ? "Vence hoje" : "Vence em " + dias + " dia(s)")]);
+    });
+    resumo = lin.length + " motorista(s) com CNH vencida ou vencendo em até 30 dias.";
+  }
+  return {tipo: tipo, titulo: "Relatório — " + ({motorista:"por motorista", veiculo:"por veículo", multas:"Multas", ocorrencias:"Ocorrências", manutencoes:"Manutenções", cnh:"CNH a vencer"})[tipo], cabecalho: cab, linhas: lin, resumo: resumo};
+}
+function gerarRelatorio(){
+  if(!podeVerTudo()){
+    $("relResultado").innerHTML = '<div class="vazio">Só o administrador e o operador veem os relatórios.</div>';
+    $("btnRelPdf").style.display = "none"; $("btnRelCsv").style.display = "none";
+    return;
+  }
+  var r = montarRelatorio($("relTipo").value, $("relInicio").value || "", $("relFim").value || "", $("relMotorista").value || "", $("relVeiculo").value || "");
+  relatorioAtual = r;
+  $("relResumo").textContent = r.resumo;
+  if(!r.linhas.length){
+    $("relResultado").innerHTML = '<div class="vazio">Nenhum registro encontrado para esses filtros.</div>';
+  } else {
+    $("relResultado").innerHTML = '<table class="relatorio-tabela"><thead><tr>' + r.cabecalho.map(function(c){ return "<th>" + escapar(c) + "</th>"; }).join("") + '</tr></thead><tbody>'
+      + r.linhas.map(function(l){ return "<tr>" + l.map(function(c){ return "<td>" + escapar(c) + "</td>"; }).join("") + "</tr>"; }).join("") + '</tbody></table>';
+  }
+  $("btnRelPdf").style.display = r.linhas.length ? "" : "none";
+  $("btnRelCsv").style.display = r.linhas.length ? "" : "none";
+}
+function csvCelula(v){
+  var s = String(v == null ? "" : v).replace(/"/g, '""');
+  return '"' + s + '"';
+}
+function relatorioParaCsv(rel){
+  var linhas = [rel.cabecalho.map(csvCelula).join(";")];
+  rel.linhas.forEach(function(l){ linhas.push(l.map(csvCelula).join(";")); });
+  return linhas.join("\r\n");
+}
+function baixarRelatorioCsv(){
+  if(!relatorioAtual){ alert("Gere o relatório primeiro."); return; }
+  var blob = new Blob(["\uFEFF" + relatorioParaCsv(relatorioAtual)], {type: "text/csv;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "relatorio-frota-" + relatorioAtual.tipo + ".csv";
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+}
+function baixarRelatorioPdf(){
+  if(!relatorioAtual){ alert("Gere o relatório primeiro."); return; }
+  var btn = $("btnRelPdf");
+  btn.textContent = "Gerando PDF..."; btn.disabled = true;
+  carregarJsPDF().then(function(){
+    try{
+      var doc = new window.jspdf.jsPDF({unit: "pt", format: "a4"});
+      var larg = 515, x0 = 40, y = 40;
+      doc.setFontSize(14); doc.text("Controle de Frota — MK Audiovisual", x0, y); y += 22;
+      doc.setFontSize(12); doc.text(relatorioAtual.titulo, x0, y); y += 16;
+      doc.setFontSize(10); doc.text("Gerado em " + new Date().toLocaleString("pt-BR"), x0, y); y += 16;
+      doc.text(relatorioAtual.resumo, x0, y); y += 22;
+      var cols = relatorioAtual.cabecalho.length;
+      var largCol = larg / cols;
+      var caber = function(txt, max){
+        txt = String(txt == null ? "" : txt);
+        while(txt.length > 1 && doc.getTextWidth(txt) > max) txt = txt.slice(0, -2);
+        return txt;
+      };
+      doc.setFontSize(9); doc.setFont("helvetica", "bold");
+      relatorioAtual.cabecalho.forEach(function(c, i){ doc.text(caber(c, largCol - 6), x0 + i * largCol, y); });
+      doc.setFont("helvetica", "normal");
+      y += 14;
+      relatorioAtual.linhas.forEach(function(linha){
+        if(y > 760){ doc.addPage(); y = 40; }
+        linha.forEach(function(cel, i){ doc.text(caber(cel, largCol - 6), x0 + i * largCol, y); });
+        y += 13;
+      });
+      doc.save("relatorio-frota-" + relatorioAtual.tipo + ".pdf");
+    }catch(e){ alert("Não consegui gerar o PDF: " + (e.message || e)); }
+    btn.textContent = "Baixar em PDF"; btn.disabled = false;
+  }).catch(function(e){
+    btn.textContent = "Baixar em PDF"; btn.disabled = false;
+    alert((e && e.message) || "Não consegui baixar o gerador de PDF. Confira a internet e tente de novo.");
+  });
+}
+
+/* ---------- Avisos (pop-up para os motoristas) ---------- */
+var fotoAvisoData = "";
+var avisoAbertoId = null;
+function avisosParaMim(){
+  var eu = usuarioLogin();
+  return carregarAvisos().filter(function(a){ return !a.para_login || a.para_login === eu; });
+}
+function renderAvisos(){
+  var tudo = podeVerTudo();
+  $("cardNovoAviso").style.display = tudo ? "" : "none";
+  if(tudo){
+    var sel = $("avPara");
+    var atual = sel.value;
+    sel.innerHTML = '<option value="">Todos os motoristas</option>' + carregarDrivers().map(function(d){ return '<option value="' + d.login + '">' + escapar(d.nome) + ' (@' + escapar(d.login) + ')</option>'; }).join("");
+    if(atual) sel.value = atual;
+  }
+  var lista = tudo ? carregarAvisos().slice() : avisosParaMim();
+  lista.sort(function(a,b){ return (b.criado_em || "").localeCompare(a.criado_em || ""); });
+  var el = $("listaAvisos");
+  var lidos = {};
+  carregarLeituras().forEach(function(l){ lidos[l.aviso_id + "|" + l.login] = l; });
+  var vistos = ler(CH.avisosVistos, []);
+  if(!lista.length){ el.innerHTML = '<div class="vazio">' + (tudo ? "Nenhum aviso enviado ainda." : "Você não tem nenhum aviso.") + '</div>'; atualizarBolhaAvisos(); return; }
+  el.innerHTML = lista.map(function(a){
+    var novo = !tudo && vistos.indexOf(a.id) === -1;
+    var paraTxt = a.para_login ? ("Para: " + escapar(nomeMotorista(a.para_login))) : "Para: todos os motoristas";
+    var leituraHtml = "";
+    if(tudo){
+      var publico = a.para_login ? carregarDrivers().filter(function(d){ return d.login === a.para_login; }) : carregarDrivers();
+      leituraHtml = '<br>👁️ Leitura: ' + publico.map(function(d){
+        var l = lidos[a.id + "|" + d.login];
+        return escapar(d.nome) + (l ? " ✓ lido em " + new Date(l.lido_em).toLocaleString("pt-BR") : " — não leu ainda");
+      }).join("; ");
+    }
+    return '<div class="aviso-item' + (novo ? " nao-lido" : "") + '">'
+      + '<b>📣 ' + escapar(a.titulo) + '</b>' + (novo ? '<span class="aviso-novo">NOVO</span>' : '')
+      + '<br><span style="color:var(--muted);font-size:13px">' + new Date(a.criado_em).toLocaleString("pt-BR") + ' · ' + paraTxt + '</span>'
+      + '<br>' + escapar(a.mensagem)
+      + (a.foto ? '<br><img class="foto-multa" src="' + a.foto + '" alt="Foto do aviso">' : '')
+      + leituraHtml
+      + '<br><button class="btn btn-ouro btn-peq" onclick="abrirAviso(\'' + a.id + '\')">Abrir aviso</button>'
+      + '</div>';
+  }).join("");
+  atualizarBolhaAvisos();
+}
+function avisosNaoLidos(){
+  var vistos = ler(CH.avisosVistos, []);
+  var eu = usuarioLogin();
+  var lidos = carregarLeituras().filter(function(l){ return l.login === eu; }).map(function(l){ return l.aviso_id; });
+  return avisosParaMim().filter(function(a){ return vistos.indexOf(a.id) === -1 && lidos.indexOf(a.id) === -1; });
+}
+function atualizarBolhaAvisos(){
+  var bolha = $("bolhaAvisos");
+  if(!bolha) return;
+  if(podeVerTudo()){ bolha.style.display = "none"; return; }
+  var novos = avisosNaoLidos().length;
+  if(novos > 0){ bolha.style.display = ""; bolha.textContent = String(novos); }
+  else bolha.style.display = "none";
+}
+function enviarAviso(){
+  if(!podeVerTudo()){ alert("Só o administrador e o operador enviam avisos."); return; }
+  var titulo = $("avTitulo").value.trim();
+  var mensagem = $("avMensagem").value.trim();
+  if(!titulo){ alert("Digite o título do aviso."); return; }
+  if(!mensagem){ alert("Escreva a mensagem do aviso."); return; }
+  var a = {id: novoId("fta"), titulo: titulo, mensagem: mensagem, foto: fotoAvisoData || "", para_login: $("avPara").value || null, criado_por: usuarioLogin() || usuarioLogado(), criado_em: agoraISO(), atualizado_em: agoraISO()};
+  var lista = carregarAvisos(); lista.push(a); salvarAvisos(lista);
+  enfileirar("ft_avisos", a);
+  $("avTitulo").value = ""; $("avMensagem").value = ""; fotoAvisoData = "";
+  var prev = $("avFotoPrev"); if(prev){ prev.style.display = "none"; prev.src = ""; }
+  renderAvisos();
+  alert("Aviso enviado. Os motoristas vão ver o pop-up quando abrirem o aplicativo.");
+  sincronizarAgora();
+}
+function abrirAviso(id){
+  var a = carregarAvisos().find(function(x){ return x.id === id; });
+  if(!a) return;
+  avisoAbertoId = id;
+  $("tituloAviso").textContent = "📣 " + a.titulo;
+  $("subAviso").textContent = new Date(a.criado_em).toLocaleString("pt-BR") + (a.criado_por ? " · enviado por " + a.criado_por : "");
+  $("textoAviso").textContent = a.mensagem;
+  var img = $("fotoAviso");
+  if(a.foto){ img.src = a.foto; img.style.display = "block"; } else img.style.display = "none";
+  abrirModal("modalAviso");
+}
+function marcarAvisoLido(id){
+  var eu = usuarioLogin();
+  if(!eu) return;
+  var vistos = ler(CH.avisosVistos, []);
+  if(vistos.indexOf(id) === -1){ vistos.push(id); gravar(CH.avisosVistos, vistos); }
+  var leituras = carregarLeituras();
+  if(!leituras.some(function(l){ return l.aviso_id === id && l.login === eu; })){
+    var l = {id: novoId("ftl"), aviso_id: id, login: eu, lido_em: agoraISO(), criado_em: agoraISO(), atualizado_em: agoraISO()};
+    leituras.push(l); salvarLeituras(leituras);
+    enfileirar("ft_avisos_leitura", l);
+  }
+}
+function fecharAvisoAtual(){
+  if(avisoAbertoId){ marcarAvisoLido(avisoAbertoId); avisoAbertoId = null; }
+  fecharModal("modalAviso");
+  renderAvisos();
+  sincronizarAgora();
+}
+function verificarAvisosNovos(){
+  if(podeVerTudo()) return;
+  var novos = avisosNaoLidos();
+  atualizarBolhaAvisos();
+  if(!novos.length) return;
+  var a = novos[0];
+  setTimeout(function(){ abrirAviso(a.id); }, 600);
+}
+
 /* ---------- Utilidades de tela ---------- */
 function mostrarAba(nome){
   if(ABAS_TODAS.indexOf(nome) !== -1 && abasLiberadas().indexOf(nome) === -1) return;
-  var mapaBtn = {veiculos:"abaBtnVeiculos", historico:"abaBtnHistorico", multas:"abaBtnMultas", ocorrencias:"abaBtnOcorrencias", manutencao:"abaBtnManutencao", perfil:"abaBtnPerfil", config:"abaBtnConfig"};
+  var mapaBtn = {veiculos:"abaBtnVeiculos", historico:"abaBtnHistorico", multas:"abaBtnMultas", ocorrencias:"abaBtnOcorrencias", manutencao:"abaBtnManutencao", relatorios:"abaBtnRelatorios", avisos:"abaBtnAvisos", perfil:"abaBtnPerfil", config:"abaBtnConfig"};
   ABAS_TODAS.forEach(function(n){
     var sec = $("aba-" + n); if(sec) sec.classList.toggle("ativa", n === nome);
     var b = $(mapaBtn[n]); if(b) b.classList.toggle("ativo", n === nome);
@@ -1442,6 +1829,8 @@ function mostrarAba(nome){
   if(nome === "multas") renderMultas();
   if(nome === "ocorrencias") renderOcorrencias();
   if(nome === "manutencao") renderManutencoes();
+  if(nome === "relatorios"){ preencherFiltrosRelatorio(); gerarRelatorio(); }
+  if(nome === "avisos") renderAvisos();
   if(nome === "perfil") renderPerfil();
   if(nome === "veiculos") renderVeiculos();
 }
@@ -1488,6 +1877,7 @@ document.addEventListener("DOMContentLoaded", function(){
   ligarFoto("cadFoto", "cadFotoPrev", function(d){ fotoCadastroData = d; });
   ligarFoto("multaFoto", "multaFotoPrev", function(d){ fotoMultaData = d; });
   ligarFoto("ocFoto", "ocFotoPrev", function(d){ fotoOcorrenciaData = d; });
+  ligarFoto("avFoto", "avFotoPrev", function(d){ fotoAvisoData = d; });
   ligarFoto("perfFoto", "perfilFoto", function(d){ fotoPerfilData = d; });
   $("entrarSenha").addEventListener("keydown", function(e){ if(e.key === "Enter") tentarEntrar(); });
   $("btnSair").addEventListener("click", function(){
