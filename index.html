@@ -642,7 +642,7 @@ function criarCadastro(){
       if(existentes && existentes.length){ msg.textContent = "Já existe um motorista com esse usuário. Escolha outro usuário."; return false; }
       return sha256Hex(d.login + "|" + d.senha).then(function(hash){
         if(!hash){ msg.textContent = "Não foi possível criar o cadastro neste aparelho. Tente em outro navegador."; return false; }
-        var novoLogin = {login: d.login, senha: hash, sistemas: SISTEMA, ativo: true, criado_em: agoraISO()};
+        var novoLogin = {login: d.login, nome: d.nome, senha_hash: hash, sistemas: SISTEMA, ativo: true, criado_em: agoraISO()};
         return fetch(SB_URL + "/rest/v1/logins", {method: "POST", headers: cabecalhos(), body: JSON.stringify(novoLogin)})
           .then(function(r){
             if(!r.ok){ msg.textContent = "Não consegui criar o seu login na Central. Confira a internet e tente de novo."; return false; }
@@ -1253,7 +1253,7 @@ function tentarEntrar(){
     var achado = ativos.find(function(l){ return (l.login || "").toLowerCase().trim() === usuario; });
     if(!achado){ registrarTentativaErrada(); $("msgEntrar").textContent = "Usuário ou senha incorretos."; return; }
     return sha256Hex(usuario + "|" + senha).then(function(hash){
-      if(hash && achado.senha === hash){
+      if(hash && achado.senha_hash === hash){
         gravar(CH.tentativas, {n: 0});
         gravar(CH.sessao, {usuario: achado.login, usuarioLogin: achado.login, admin: achado.admin === true || usuario === "claudinho", abas: abasDoRegistro(achado)});
         mostrarApp();
