@@ -1,5 +1,5 @@
 /* Controle de Frota — MK Audiovisual — service worker v12 (tempo real: Supabase nunca cacheado) */
-var CACHE = "controle-frota-v12";
+var CACHE = "controle-frota-v13";
 var ARQUIVOS = ["./", "./index.html","mk-face-auth.js", "./manifest.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png", "./icon-152.png", "./icon-144.png", "./tutorial-frota.mp4"];
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return Promise.all(ARQUIVOS.map(function(f){ return c.add(new Request(f, {cache: "reload"})).catch(function(){ return null; }); })); }).then(function(){ return self.skipWaiting(); }).catch(function(){}));
