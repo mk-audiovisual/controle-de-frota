@@ -103,6 +103,8 @@ html,body{background:var(--preto);color:var(--texto);font-family:system-ui,-appl
 header{background:linear-gradient(180deg,#1a1a1a,#0d0d0d);border-bottom:2px solid var(--ouro);padding:14px 16px 10px;text-align:center;position:sticky;top:0;z-index:20}
 header h1{color:var(--ouro);font-size:22px;letter-spacing:1px}
 header p{color:var(--muted);font-size:13px;margin-top:2px}
+.selo-v{display:inline-block;border:1px solid var(--ouro);color:var(--ouro2);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:800;margin-top:6px}
+.btn-tutorial{background:var(--ouro);color:#111;border:none;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:900;cursor:pointer;margin:6px 0 0 8px}
 #usuarioBarra{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;background:#141414;border-bottom:1px solid #333;font-size:13px}
 #usuarioBarra b{color:var(--ouro2)}
 #estadoSync{color:var(--verde);font-weight:700}
@@ -242,6 +244,7 @@ footer b{color:var(--ouro)}
 <header>
   <h1>🚚 CONTROLE DE FROTA</h1>
   <p>MK Audiovisual</p>
+  <div><span class="selo-v">v6</span><button type="button" class="btn-tutorial" id="mkTutorialBtn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button></div>
 </header>
 <div id="usuarioBarra">
   <span>👤 <b id="nomeUsuario">—</b></span>
@@ -1988,5 +1991,53 @@ document.addEventListener("DOMContentLoaded", function(){
   }
 });
 </script>
+
+<!-- Tutorial em vídeo v6 + trava da Central: botão discreto no topo, narração formal -->
+<style>
+#mkTutorialModal{position:fixed;inset:0;z-index:20000;display:none;place-items:center;background:rgba(0,0,0,.9);padding:16px}
+#mkTutorialModal.on{display:grid}
+.mk-tutorial-box{width:min(94vw,430px);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#1a1a1a,#0d0d0d);border:1px solid var(--ouro);border-radius:22px;padding:16px;color:#f5f5f5;font-family:Arial,Helvetica,sans-serif}
+.mk-tutorial-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.mk-tutorial-head h2{font-size:18px;margin:0;color:var(--ouro2)}
+#mkTutorialClose{background:var(--ouro);color:#111;border:none;border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer}
+#mkTutorialVideo{width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:16px;display:block}
+.mk-tutorial-steps{margin:12px 0 2px 20px;color:#e5e5e5;font-size:13px;line-height:1.55}
+.mk-tutorial-steps li{margin:4px 0}
+</style>
+<div id="mkTutorialModal" role="dialog" aria-modal="true" aria-labelledby="mkTutorialTitulo">
+  <div class="mk-tutorial-box">
+    <div class="mk-tutorial-head"><h2 id="mkTutorialTitulo">Aprenda comigo — Tutorial em vídeo</h2><button id="mkTutorialClose" type="button">Fechar</button></div>
+    <video id="mkTutorialVideo" controls playsinline preload="metadata" src="tutorial-frota.mp4"></video>
+    <ol class="mk-tutorial-steps">
+      <li>Entre com o seu login; cada pessoa vê somente as funções liberadas para ela.</li>
+      <li>Em Veículos, veja livres e em uso, cadastre veículo e faça retirada e entrega com checklist.</li>
+      <li>No Histórico, escolha o veículo e confira quem usou e quando devolveu.</li>
+      <li>Em Multas, o administrador cadastra e o motorista é avisado ao entrar.</li>
+      <li>Em Ocorrências, comunique dano ou acidente com foto.</li>
+      <li>Em Manutenção, registre óleo, pneus, freios e revisões com quilometragem e custo.</li>
+      <li>Nos Relatórios, filtre por motorista, veículo e período e baixe em PDF ou planilha.</li>
+      <li>Em Avisos, envie comunicados e confirme a leitura; no Meu perfil, mantenha CNH e telefone atualizados.</li>
+      <li>Sem internet, os dados ficam no aparelho e sincronizam quando a conexão voltar.</li>
+    </ol>
+  </div>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById("mkTutorialBtn"),modal=document.getElementById("mkTutorialModal"),
+      video=document.getElementById("mkTutorialVideo"),fechar=document.getElementById("mkTutorialClose");
+  if(!btn||!modal||!video)return;
+  function abrir(){modal.classList.add("on");var p=video.play();if(p&&p.catch)p.catch(function(){});}
+  function fecharModal(){modal.classList.remove("on");try{video.pause();}catch(e){}}
+  btn.addEventListener("click",abrir);
+  if(fechar)fechar.addEventListener("click",fecharModal);
+  modal.addEventListener("click",function(e){if(e.target===modal)fecharModal();});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modal.classList.contains("on"))fecharModal();});
+})();
+</script>
+<script>/* Trava da Central (v6): lê sistemas.travado codigo controle-de-frota; offline usa último estado */
+(function(){var SB_URL="https://pxgseazqbdsiqinrosio.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+function mostra(){if(document.getElementById("travaCentral"))return;var d=document.createElement("div");d.id="travaCentral";d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:sans-serif";d.innerHTML="<div style='font-size:54px'>⛔</div><b style='font-size:22px'>Sistema travado</b><span>O administrador travou o Controle de Frota na Central.<br>Ninguém consegue abrir até ele destravar.</span>";document.body.appendChild(d);}
+try{if(localStorage.getItem("controle-de-frota-travado")==="1")mostra();}catch(e){}
+fetch(SB_URL+"/rest/v1/sistemas?codigo=eq.controle-de-frota&select=travado",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}}).then(function(r){return r.json();}).then(function(a){var t=!!(a&&a[0]&&a[0].travado);try{localStorage.setItem("controle-de-frota-travado",t?"1":"0");}catch(e){}if(t)mostra();else{var d=document.getElementById("travaCentral");if(d)d.remove();}}).catch(function(){});})();</script>
 </body>
 </html>
