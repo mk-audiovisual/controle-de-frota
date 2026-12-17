@@ -244,7 +244,7 @@ footer b{color:var(--ouro)}
 <header>
   <h1>🚚 CONTROLE DE FROTA</h1>
   <p>MK Audiovisual</p>
-  <div><span class="selo-v">v6</span><button type="button" class="btn-tutorial" id="mkTutorialBtn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button></div>
+  <div><span class="selo-v">v7</span><button type="button" class="btn-tutorial" id="mkTutorialBtn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button></div>
 </header>
 <div id="usuarioBarra">
   <span>👤 <b id="nomeUsuario">—</b></span>
@@ -2039,5 +2039,7 @@ document.addEventListener("DOMContentLoaded", function(){
 function mostra(){if(document.getElementById("travaCentral"))return;var d=document.createElement("div");d.id="travaCentral";d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:sans-serif";d.innerHTML="<div style='font-size:54px'>⛔</div><b style='font-size:22px'>Sistema travado</b><span>O administrador travou o Controle de Frota na Central.<br>Ninguém consegue abrir até ele destravar.</span>";document.body.appendChild(d);}
 try{if(localStorage.getItem("controle-de-frota-travado")==="1")mostra();}catch(e){}
 fetch(SB_URL+"/rest/v1/sistemas?codigo=eq.controle-de-frota&select=travado",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}}).then(function(r){return r.json();}).then(function(a){var t=!!(a&&a[0]&&a[0].travado);try{localStorage.setItem("controle-de-frota-travado",t?"1":"0");}catch(e){}if(t)mostra();else{var d=document.getElementById("travaCentral");if(d)d.remove();}}).catch(function(){});})();</script>
+<script>window.MK_FACE_AUTH={system:"controle-de-frota",systemName:"Controle de Frota",alwaysShow:false}</script>
+<script src="mk-face-auth.js" defer></script>
 </body>
 </html>

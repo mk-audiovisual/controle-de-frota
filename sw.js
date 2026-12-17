@@ -1,6 +1,6 @@
-/* Controle de Frota — MK Audiovisual — service worker v6 */
-var CACHE = "controle-frota-v6";
-var ARQUIVOS = ["./", "./index.html", "./manifest.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png", "./icon-152.png", "./icon-144.png", "./tutorial-frota.mp4"];
+/* Controle de Frota — MK Audiovisual — service worker v7 */
+var CACHE = "controle-frota-v7";
+var ARQUIVOS = ["./", "./index.html","mk-face-auth.js", "./manifest.json", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png", "./icon-152.png", "./icon-144.png", "./tutorial-frota.mp4"];
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ARQUIVOS); }).then(function(){ return self.skipWaiting(); }).catch(function(){}));
 });
